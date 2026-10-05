@@ -294,3 +294,9 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
   - `docs/blueprint.md` is the derived, readable working copy of the blueprint.
   - `docs/TraceHound Complete Technical Blueprint.docx` remains the authoritative source. **The DOCX must not be modified.**
   - The derived copy never replaces or overrides the DOCX, and it is not edited to change the specification.
+- **D4 (2026-10-06): Schema source of truth.**
+  - Pydantic models are the source of truth for schemas.
+  - The files in `docs/schemas/` are JSON Schema generated from the Pydantic models and are never edited by hand. A test fails if a generated file differs from the models.
+- **D5 (2026-10-06): Phase 0 schema scope.**
+  - Phase 0 schemas cover event, finding, evidence, incident, ground-truth and scenario records.
+  - Link, sequence, timeline and evaluation-result schemas are deferred to their later phases.
