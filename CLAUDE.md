@@ -5,8 +5,11 @@ Persistent instructions for Claude Code sessions in this repository.
 ## 0. Authoritative specification
 
 - **`docs/TraceHound Complete Technical Blueprint.docx` is the authoritative specification.** This file is only a working summary of it. If they ever disagree, the blueprint wins. Flag the disagreement, don't resolve it silently.
+- **Use `docs/blueprint.md` as the normal working reference.** It is a derived, readable Markdown copy of the DOCX (D3). Its header records the SHA-256 of the DOCX it was extracted from.
+- **Check the DOCX itself when source verification is needed**: exact wording, a suspected difference between the copy and the DOCX, or a DOCX whose SHA-256 no longer matches the copy's header. The DOCX wins. Never modify the DOCX.
 - Section numbers below (§N) refer to the blueprint.
-- The .docx is a zip archive, and its text is in `word/document.xml`. The four diagrams are `word/media/image1-4.png` (§5 workflow, §7 dependency layers, §12 data flow, §42 final architecture). Extract them to a scratch directory to read them. Never modify the blueprint.
+- In `docs/blueprint.md` the four diagrams are not embedded. Each has a placeholder and a derived transcription of its visible labels and arrows, marked "Derived transcription (not source text)". The transcription is not source text.
+- To verify against the source, open the DOCX read-only. It is a zip archive: the text is in `word/document.xml`, and the diagrams are `word/media/image1-4.png` (§5 workflow, §7 dependency layers, §12 data flow, §42 final architecture). Extract them to a scratch directory, never into the repository.
 - Known gap: §38 refers to "section 39" for the lab-troubleshooting time budget, but the document has no §39. The only effort figure is in §44: about 580 h (420–865 h), or 39 weeks at 15 h/week.
 - Keep the blueprint's terminology and British spelling in code, docs and identifiers where they appear: *normalise, behavioural, artefact, finding, hunt, link, sequence, incident, evidence record, ground truth, evidence bundle, evidence vault, parse coverage, unattached findings, benign twin, gaps*.
 - **Do not invent requirements or architecture the blueprint does not support.** If something is unspecified, ask the user or propose an ADR. Don't decide it quietly.
@@ -275,7 +278,7 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
 
 ## 15. Current status
 
-- Repository contains only the blueprint (`docs/`) and this file, committed as the initial commit on `main`.
+- The repository contains the blueprint DOCX, its derived Markdown copy `docs/blueprint.md`, and this file. There is no implementation code yet.
 - **Phase 0 has not started. Implementation awaits explicit user approval of the plan.**
 - Pending decisions are tracked in conversation and, once made, recorded as ADRs in `docs/adr/`.
 
@@ -287,3 +290,7 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
   - The initial commit contains only the blueprint DOCX and CLAUDE.md.
   - **No GitHub remote is configured yet.** Do not add one or push anywhere without explicit approval.
   - The repository stays private during development. Public release is decided after Phase 7 (§32).
+- **D3 (2026-10-05): Blueprint documentation.**
+  - `docs/blueprint.md` is the derived, readable working copy of the blueprint.
+  - `docs/TraceHound Complete Technical Blueprint.docx` remains the authoritative source. **The DOCX must not be modified.**
+  - The derived copy never replaces or overrides the DOCX, and it is not edited to change the specification.
