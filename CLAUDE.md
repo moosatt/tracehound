@@ -279,13 +279,16 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
 ## 15. Current status
 
 - The repository contains the blueprint DOCX, its derived Markdown copy `docs/blueprint.md`, and this file.
-- **Phase 0 (Foundations) has started.** The Python project and package initialisation is complete (D6):
-  - `pyproject.toml`: project metadata, the `uv_build` build backend and the `[tool.uv]` pins. There are no runtime or development dependencies yet.
-  - `.python-version`: pins the interpreter to 3.11.9 (D1).
-  - `uv.lock`: includes the hash-verified `uv_build` build constraint.
-  - `src/tracehound/`: the package skeleton, holding only `__init__.py` (a docstring) and `py.typed`.
-- No `.venv` exists yet, and nothing has been installed or synced.
-- There is no implementation code beyond this package skeleton. The rest of Phase 0 is not done: CI, the Phase 0 schemas (D5) including the ground-truth format, `docs/adr/` and the empty pipeline skeleton (§32). Each next step awaits explicit user approval.
+- **Phase 0 (Foundations) has started.** Completed so far:
+  - Python project and package initialisation (D6):
+    - `pyproject.toml`: project metadata, the `uv_build` build backend and the `[tool.uv]` pins. There are no runtime dependencies yet.
+    - `.python-version`: pins the interpreter to 3.11.9 (D1).
+    - `uv.lock`: includes the hash-verified `uv_build` build constraint.
+    - `src/tracehound/`: the package skeleton, holding only `__init__.py` (a docstring) and `py.typed`.
+  - Repository policy: `.gitignore` (blocks evidence, credentials, environments and caches) and `.gitattributes` (LF line endings; byte-exact test fixtures).
+  - Development tooling (D7): the uv `dev` group in `pyproject.toml` and `uv.lock`, `.pre-commit-config.yaml`, and the smoke test `tests/unit/test_package.py`.
+- A local `.venv` exists, created with `uv sync --locked`, and the pre-commit hook is installed in `.git/hooks/`. Neither is tracked. pytest, `ruff format --check`, `ruff check`, mypy and `pre-commit run --all-files` all pass.
+- There is no implementation code beyond the package skeleton and the smoke test. The rest of Phase 0 is not done: CI, the Phase 0 schemas (D5) including the ground-truth format, `docs/adr/` and the empty pipeline skeleton (§32). Each next step awaits explicit user approval.
 - Pending decisions are tracked in conversation and, once made, recorded as ADRs in `docs/adr/`.
 
 ### Approved decisions (to be transcribed into ADRs when `docs/adr/` exists)
@@ -312,3 +315,10 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
   - The blueprint's "hashed lock file" (§37, §41) is taken to cover build dependencies too. `uv.lock` does not record `[build-system]` requirements, so `uv_build` is pinned and hash-verified through `[tool.uv] build-constraint-dependencies`. uv records those hashes in `uv.lock`.
   - Hashes come from PyPI and cover only the `win_amd64` wheel (development) and the `manylinux_2_17_x86_64` wheel (CI). Any other platform fails hash verification until its hash is added.
   - Upgrading uv is deliberate: update `required-version`, the `uv_build` pin and its hashes together, then re-lock.
+- **D7 (2026-10-06): Development tooling.**
+  - The tools are those the blueprint requires (§36, §41): pytest 9.1.1, Hypothesis 6.168.5, Ruff 0.16.10, mypy 2.4.0 and pre-commit 4.6.2. They sit in the uv `dev` dependency group and are never runtime dependencies.
+  - `pyproject.toml` holds lower bounds. The exact versions and SHA-256 hashes of every artefact are fixed in `uv.lock`. Every command uses `--locked`, so a stale lock fails instead of re-resolving. Upgrades are deliberate re-locks.
+  - pre-commit uses `repo: local` hooks that run `uv run --locked` (`ruff format`, `ruff check`, `mypy`). No separately downloaded hook repositories are used, so the tools stay under the lock's hashes and mypy sees the project's dependencies.
+  - pytest runs with `--import-mode=importlib`, `--strict-markers` and `--strict-config`. The Ruff lint rules are `E`, `F`, `W`, `I`, `B`, `UP` and `S`. The `S` rules enforce §37 (unsafe YAML loading, pickle, SQL built from strings), and `S101` is allowed in tests only. mypy runs in strict mode over `src` and `tests`.
+  - Deferred: the Hypothesis fixed-seed profile (§36) comes with the first property-based test, and the Pydantic mypy plugin comes with Pydantic.
+  - PyYAML is present only as a pre-commit dependency in the dev group. It does not decide the runtime YAML library, which still needs an ADR.
