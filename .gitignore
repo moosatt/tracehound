@@ -1,0 +1,58 @@
+# TraceHound .gitignore
+# Raw evidence and credentials are never committed (§30, §37). This file is a
+# safety net, not the only control: secret scanning in CI is also planned (§37).
+
+# --- Python and uv ---
+.venv/
+__pycache__/
+*.py[cod]
+/dist/
+
+# --- Tool caches (pytest, Hypothesis, mypy, Ruff; §41) ---
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.dmypy.json
+.ruff_cache/
+
+# --- Evidence vault (§16: evidence/<run-id>/<host>/<artefact-type>/) ---
+/evidence/
+
+# Raw Windows event logs. Small curated test fixtures are the only exception (§36).
+*.evtx
+!tests/fixtures/**/*.evtx
+
+# Memory images and process dumps (§17), VM disks and ISOs (§9, §10)
+*.raw
+*.mem
+*.vmem
+*.dmp
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow2
+*.ova
+*.iso
+
+# Generated DuckDB database files (the event store is rebuilt from evidence)
+*.duckdb
+*.duckdb.wal
+
+# --- Secrets and credentials (§37: secrets live in untracked files or env vars) ---
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.kirbi
+*.ccache
+*.keytab
+
+# --- Local editor, OS and tool files ---
+.claude/settings.local.json
+.vscode/
+.idea/
+~$*
+Thumbs.db
+desktop.ini

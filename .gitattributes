@@ -1,0 +1,13 @@
+# Line endings: LF in the repository and in every working tree, on every
+# platform. This overrides core.autocrlf so text files, and their SHA-256
+# hashes, are byte-identical on Windows and on Linux CI.
+* text=auto eol=lf
+
+# Authoritative blueprint: never convert, diff or merge.
+*.docx binary
+
+# Raw Windows event logs are binary evidence.
+*.evtx binary
+
+# Test fixtures are hashed evidence: keep their bytes exactly as committed.
+tests/fixtures/** -text
