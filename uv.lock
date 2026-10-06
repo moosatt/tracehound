@@ -1,0 +1,11 @@
+version = 1
+revision = 5
+requires-python = ">=3.11"
+
+[manifest]
+build-constraints = [{ name = "uv-build", specifier = "==0.12.23", hashes = ["sha256:01ff5a66193d7e60f0ac3c5a490436563da94cd6f9fef9c279f100d6ef11f11d", "sha256:4e620fd0cc2c43dac47e5292dfcde8d7e7acd05fc19f40156cfeed2a9030f5ff"] }]
+
+[[package]]
+name = "tracehound"
+version = "0.1.0"
+source = { editable = "." }

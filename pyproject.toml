@@ -1,0 +1,22 @@
+[project]
+name = "tracehound"
+version = "0.1.0"
+description = "TraceHound is an evidence-first investigation and evaluation engine that reconstructs Windows and Active Directory attacks from telemetry and forensic artefacts and measures its own accuracy against recorded ground truth."
+requires-python = ">=3.11"
+dependencies = []
+
+[build-system]
+requires = ["uv_build==0.12.23"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = "==0.12.23"
+# uv.lock does not record [build-system] requirements; these constraints pin
+# and hash-verify uv_build. Hashes are from PyPI for the win_amd64 (development)
+# and manylinux_2_17_x86_64 (CI) wheels.
+build-constraint-dependencies = [
+    { requirement = "uv_build==0.12.23", hashes = [
+        "sha256:01ff5a66193d7e60f0ac3c5a490436563da94cd6f9fef9c279f100d6ef11f11d",
+        "sha256:4e620fd0cc2c43dac47e5292dfcde8d7e7acd05fc19f40156cfeed2a9030f5ff",
+    ] },
+]

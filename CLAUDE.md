@@ -278,8 +278,14 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
 
 ## 15. Current status
 
-- The repository contains the blueprint DOCX, its derived Markdown copy `docs/blueprint.md`, and this file. There is no implementation code yet.
-- **Phase 0 has not started. Implementation awaits explicit user approval of the plan.**
+- The repository contains the blueprint DOCX, its derived Markdown copy `docs/blueprint.md`, and this file.
+- **Phase 0 (Foundations) has started.** The Python project and package initialisation is complete (D6):
+  - `pyproject.toml`: project metadata, the `uv_build` build backend and the `[tool.uv]` pins. There are no runtime or development dependencies yet.
+  - `.python-version`: pins the interpreter to 3.11.9 (D1).
+  - `uv.lock`: includes the hash-verified `uv_build` build constraint.
+  - `src/tracehound/`: the package skeleton, holding only `__init__.py` (a docstring) and `py.typed`.
+- No `.venv` exists yet, and nothing has been installed or synced.
+- There is no implementation code beyond this package skeleton. The rest of Phase 0 is not done: CI, the Phase 0 schemas (D5) including the ground-truth format, `docs/adr/` and the empty pipeline skeleton (§32). Each next step awaits explicit user approval.
 - Pending decisions are tracked in conversation and, once made, recorded as ADRs in `docs/adr/`.
 
 ### Approved decisions (to be transcribed into ADRs when `docs/adr/` exists)
@@ -300,3 +306,9 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
 - **D5 (2026-10-06): Phase 0 schema scope.**
   - Phase 0 schemas cover event, finding, evidence, incident, ground-truth and scenario records.
   - Link, sequence, timeline and evaluation-result schemas are deferred to their later phases.
+- **D6 (2026-10-06): Build backend and uv pinning.**
+  - The build backend is `uv_build==0.12.23`. It is a build-time requirement only, never a runtime dependency. It makes the `src/tracehound/` package (§30) installable and importable by tests, the CLI and the API.
+  - `[tool.uv] required-version = "==0.12.23"` pins uv itself.
+  - The blueprint's "hashed lock file" (§37, §41) is taken to cover build dependencies too. `uv.lock` does not record `[build-system]` requirements, so `uv_build` is pinned and hash-verified through `[tool.uv] build-constraint-dependencies`. uv records those hashes in `uv.lock`.
+  - Hashes come from PyPI and cover only the `win_amd64` wheel (development) and the `manylinux_2_17_x86_64` wheel (CI). Any other platform fails hash verification until its hash is added.
+  - Upgrading uv is deliberate: update `required-version`, the `uv_build` pin and its hashes together, then re-lock.
