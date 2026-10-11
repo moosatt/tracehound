@@ -281,13 +281,13 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
 - The repository contains the blueprint DOCX, its derived Markdown copy `docs/blueprint.md`, and this file.
 - **Phase 0 (Foundations) has started.** Completed so far:
   - Python project and package initialisation (D6):
-    - `pyproject.toml`: project metadata, the `uv_build` build backend and the `[tool.uv]` pins. There are no runtime dependencies yet.
+    - `pyproject.toml`: project metadata, the `uv_build` build backend and the `[tool.uv]` pins. The only runtime dependency is `pydantic>=2.14.0` (ADR-0017). The development tools are in the `dev` group (D7), not runtime dependencies.
     - `.python-version`: pins the interpreter to 3.11.9 (D1).
     - `uv.lock`: includes the hash-verified `uv_build` build constraint.
     - `src/tracehound/`: the package skeleton, holding only `__init__.py` (a docstring) and `py.typed`.
   - Repository policy: `.gitignore` (blocks evidence, credentials, environments and caches) and `.gitattributes` (LF line endings; byte-exact test fixtures).
   - Development tooling (D7): the uv `dev` group in `pyproject.toml` and `uv.lock`, `.pre-commit-config.yaml`, and the smoke test `tests/unit/test_package.py`.
-  - Architecture decision records: `docs/adr/` with its README and ADRs 0008–0016 (Accepted), which define the Phase 0 records. ADR-0017 (Pydantic as a runtime dependency) is Accepted and indexed in `docs/adr/README.md`, but Pydantic is not yet added. ADRs 0001–0007 are reserved for transcribing D1–D7 and are not yet written.
+  - Architecture decision records: `docs/adr/` with its README and ADRs 0008–0016 (Accepted), which define the Phase 0 records. ADR-0017 (Pydantic as a runtime dependency) is Accepted and indexed in `docs/adr/README.md`. Pydantic 2.14.0, with `pydantic-core` 2.50.0, is added and locked; the Pydantic mypy plugin (ADR-0017, step 4.4) is not yet enabled. ADRs 0001–0007 are reserved for transcribing D1–D7 and are not yet written.
 - A local `.venv` exists, created with `uv sync --locked`, and the pre-commit hook is installed in `.git/hooks/`. Neither is tracked. pytest, `ruff format --check`, `ruff check`, mypy and `pre-commit run --all-files` all pass.
 - There is no implementation code beyond the package skeleton and the smoke test. The rest of Phase 0 is not done: CI, the Phase 0 schemas (D5) including the ground-truth format, and the empty pipeline skeleton (§32). Each next step awaits explicit user approval.
 - Pending decisions are tracked in conversation and, once made, recorded as ADRs in `docs/adr/`.

@@ -3,7 +3,9 @@ name = "tracehound"
 version = "0.1.0"
 description = "TraceHound is an evidence-first investigation and evaluation engine that reconstructs Windows and Active Directory attacks from telemetry and forensic artefacts and measures its own accuracy against recorded ground truth."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.0",
+]
 
 [build-system]
 requires = ["uv_build==0.12.23"]

@@ -64,7 +64,7 @@ The blueprint names no alternative to Pydantic. The alternatives below are our a
 
 ## Open questions
 
-1. **Version (updated 2026-10-11; rule decided, exact version open):** the exact version is decided before step 4.1, so that `uv add` does not choose it by default. It is checked again at step 4.2, then recorded in an amendment to this ADR. The sources differ on the rule for choosing it:
+1. **Version (updated 2026-10-11; rule decided, exact version recorded in Amendments):** the exact version is decided before step 4.1, so that `uv add` does not choose it by default. It is checked again at step 4.2, then recorded in an amendment to this ADR. The sources differ on the rule for choosing it:
    - §41: "Pin whatever is current when the project starts and re-verify then." The blueprint does not say when the project starts. Its list of current versions is dated 5 October 2026.
    - CLAUDE.md §8: "Pin whatever is current when each is adopted, and re-verify then." CLAUDE.md §0 says the blueprint wins where the two disagree.
 
@@ -80,3 +80,7 @@ The blueprint names no alternative to Pydantic. The alternatives below are our a
    - Under (a), the version depends on the start date chosen: 2.13.5 for 5 October 2026. Under (b), it would be 2.14.0 if Pydantic were added now. Pydantic's own dependencies were not checked.
 2. **Index (resolved on acceptance):** this ADR is listed in `docs/adr/README.md`.
 3. **Configuration models:** §41's "Schemas and config" row lists "Pydantic models; YAML configuration loaded safely and hashed", but does not say whether the configuration is validated with Pydantic models. Not decided in this ADR; decided with the configuration loader (`config.py`, §30).
+
+## Amendments
+
+- **2026-10-11, version adopted (steps 4.1 to 4.3):** under decision (b), Pydantic 2.14.0, the stable release current when it was added (PyPI check of 2026-10-11, https://pypi.org/pypi/pydantic/json). `pyproject.toml` holds `pydantic>=2.14.0`. `uv.lock` fixes `pydantic` 2.14.0 and `pydantic-core` 2.50.0, the exact version Pydantic 2.14.0 requires, together with `annotated-types` 0.8.0 and `typing-inspection` 0.4.4. `typing-extensions` 4.16.0 was already locked. Every locked artefact has a SHA-256 hash, and `pydantic-core` has CPython 3.11 wheels for Windows x86-64 and Linux x86-64. `uv sync --locked` and the checks passed. Step 4.4, the Pydantic mypy plugin, is not done yet. No decision changes.
