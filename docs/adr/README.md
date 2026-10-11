@@ -38,3 +38,4 @@ Each ADR has these sections:
 | [0015](0015-incident-record.md) | Incident record | Accepted |
 | [0016](0016-model-conventions.md) | Model conventions | Accepted |
 | [0017](0017-pydantic-dependency.md) | Pydantic as a runtime dependency | Accepted |
+| [0018](0018-json-schema-generation.md) | JSON Schema generation | Proposed |
