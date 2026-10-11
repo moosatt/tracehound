@@ -131,10 +131,10 @@ Labels used in this ADR:
 
 ### V. Strict validation (open question 1)
 
-- **[User]** Every record model validates strictly: input must already have the field's type. Pydantic's default (lax) conversion is not used. This applies to every record model in the G1 table, including its nested models.
+- **[User]** Every record model validates strictly: input must already have the field's type. Pydantic's default (lax) conversion is not used. This applies to every record model, including its nested models.
 - **[User]** [ADR-0016] C1 (unknown fields), K1 (key presence) and the open objects (`raw`, `values`, `tool_versions`) are unchanged.
-- **[User]** Record files are validated from their JSON text (Pydantic's JSON mode), one line at a time for JSON Lines files ([ADR-0012]). Strict validation of Python objects rejected the ISO 8601 timestamp string tested (probe), so a file is not decoded into Python objects before validation.
-- **[Derived]** Records built in memory are validated in Python-object mode, where a timestamp must already be a `datetime` object. The checks of [ADR-0016] T1 on its time zone and offset apply unchanged.
+- **[User]** Record files stored as JSON or JSON Lines are validated from their JSON text (Pydantic's JSON mode), one line at a time for JSON Lines files ([ADR-0012]). Strict validation of Python objects rejected the ISO 8601 timestamp string tested (probe), so such a file is not decoded into Python objects before validation.
+- **[Derived]** Records built in memory, and records read from Parquet (§12, §30), are validated in Python-object mode, where a timestamp must already be a `datetime` object. The checks of [ADR-0016] T1 on its time zone and offset apply unchanged. How Parquet is read is a Phase 2 store decision and is not decided here.
 
 **Timestamps in JSON input:**
 
@@ -184,14 +184,14 @@ Labels used in this ADR:
 - The generator ships inside the package. It is part of the same code that the tests run (§30).
 - Wrong-type input in a record file is rejected, not converted: for example `"10"` for `event.code` or `"yes"` for `expected_detection`.
 - Invalid fixtures cover each wrong-type case of the probe, including the numeric-string timestamp. All must fail validation.
-- A loader that decodes a file into Python objects before validation would reject every timestamp. Record files are validated from their JSON text (section V).
+- A loader that decodes a JSON or JSON Lines file into Python objects before validation would reject every timestamp. Such files are validated from their JSON text (section V).
 - The Phase 2 normaliser converts source values to the field types explicitly before it builds a record. Records that fail mapping are counted and listed in a parse-coverage report (§12).
 - Scenario files in YAML must reach the models as JSON text. The YAML library is not decided here ([ADR-0013] open question 5).
 - The millisecond form of the T1 output (for example `…11.450Z`) was accepted by strict JSON validation (probe). Other T1 output forms, such as microseconds, were not probed; tests are to confirm that they validate again when read.
 
 ## Open questions
 
-1. **Strict or lax validation (resolved 2026-10-11, section V):** every record model validates strictly, and record files are validated from their JSON text. The read-only probe of the locked Pydantic is recorded in Context. Strict JSON validation accepts numeric strings as timestamps, so the shared timestamp type also checks the text form, as a [Derived] reading of [ADR-0016] T1. Relevant: §11.1, §37 ("rather than continuing with partial or altered data"), [ADR-0016] T1 and C1.
+1. **Strict or lax validation (resolved 2026-10-11, section V):** every record model validates strictly, and record files stored as JSON or JSON Lines are validated from their JSON text. The read-only probe of the locked Pydantic is recorded in Context. Strict JSON validation accepts numeric strings as timestamps, so the shared timestamp type also checks the text form, as a [Derived] reading of [ADR-0016] T1. Relevant: §11.1, §37 ("rather than continuing with partial or altered data"), [ADR-0016] T1 and C1.
 2. **Generator module name (G3):** decided when the first model is implemented. The regeneration command is fixed with it.
 3. **Names when several versions are supported (G1):** how files are named once more than one version of a schema is accepted at the same time. Decided when a second supported version is needed.
 4. **CLI subcommand or Makefile target (G3):** whether regeneration is also offered through `cli.py` or the §30 `Makefile`. Decided when those exist.
