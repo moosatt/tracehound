@@ -1,6 +1,6 @@
 # ADR-0018: JSON Schema generation
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-10-11
 - **Blueprint sections:** §11, §12, §30, §32, §37, §40, §43
 
@@ -134,7 +134,7 @@ Labels used in this ADR:
 - **[User]** Every record model validates strictly: input must already have the field's type. Pydantic's default (lax) conversion is not used. This applies to every record model, including its nested models.
 - **[User]** [ADR-0016] C1 (unknown fields), K1 (key presence) and the open objects (`raw`, `values`, `tool_versions`) are unchanged.
 - **[User]** Record files stored as JSON or JSON Lines are validated from their JSON text (Pydantic's JSON mode), one line at a time for JSON Lines files ([ADR-0012]). Strict validation of Python objects rejected the ISO 8601 timestamp string tested (probe), so such a file is not decoded into Python objects before validation.
-- **[Derived]** Records built in memory, and records read from Parquet (§12, §30), are validated in Python-object mode, where a timestamp must already be a `datetime` object. The checks of [ADR-0016] T1 on its time zone and offset apply unchanged. How Parquet is read is a Phase 2 store decision and is not decided here.
+- **[Derived]** Records built in memory are validated in Python-object mode, where a timestamp must already be a `datetime` object. The checks of [ADR-0016] T1 on its time zone and offset apply unchanged. Whether and how records read from Parquet (§12, §30) are validated is a Phase 2 store decision and is not decided here.
 
 **Timestamps in JSON input:**
 
