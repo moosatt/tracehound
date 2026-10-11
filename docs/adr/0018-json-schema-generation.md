@@ -2,7 +2,7 @@
 
 - **Status:** Proposed
 - **Date:** 2026-10-11
-- **Blueprint sections:** §12, §30, §32, §37, §40, §43
+- **Blueprint sections:** §11, §12, §30, §32, §37, §40, §43
 
 ## Context
 
@@ -37,6 +37,19 @@ D4 says that the schemas are generated and checked, but not how: the file names,
 - Nested models are placed under `$defs` in the same document.
 - Key order: Pydantic sorts the keys of each object in the generated schema with Python's `sorted()`, which orders by code point, recursively. It does not sort an object held under a key named `properties` or `default`, including objects inside a list held under such a key; those keep their generated order, which for `properties` is the order in which the fields are defined. Lists keep their order. The order is therefore deterministic for given models and a given Pydantic version.
 
+### Probe of the locked Pydantic (2026-10-11)
+
+A read-only probe validated minimal models with Pydantic 2.14.0 and pydantic-core 2.50.0, under lax and strict validation, in JSON mode (`model_validate_json`) and Python-object mode (`model_validate`). The probe script is not part of the repository. Results:
+
+| Input | Lax, JSON and Python | Strict, JSON | Strict, Python |
+|---|---|---|---|
+| Integer field: `"10"`, `10.0`, `true` | Accepted, as `10`, `10` and `1` | Rejected | Rejected |
+| Boolean field: `"yes"`, `"1"`, `1` | Accepted, each as `true` | Rejected | Rejected |
+| Datetime field: `1728122531`, `1728122531.45` | Accepted, as UTC datetimes | Rejected | Rejected |
+| Datetime field: `"1728122531"` | Accepted, as a UTC datetime | Accepted, as a UTC datetime | Rejected |
+| Datetime field: `"2026-10-05T10:02:11.450Z"` | Accepted | Accepted | Rejected |
+| Datetime field: a timezone-aware `datetime` object | Accepted (Python mode; not representable in JSON) | Not representable in JSON | Accepted |
+
 ## Decision
 
 Labels used in this ADR:
@@ -44,7 +57,7 @@ Labels used in this ADR:
 - **[D4], [D5], [D7]**: decisions in CLAUDE.md.
 - **[ADR-nnnn]**: set by that accepted ADR.
 - **[Matrix]**: approved in the Phase 0 decision matrix, as recorded in an accepted ADR. This is not blueprint text.
-- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7. These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted.
+- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7 and on open question 1 (section V). These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted.
 - **[Derived]**: inferred by this ADR from the sources above. It is not stated explicitly in the blueprint, in an accepted ADR or in the user's decisions. It takes effect when this ADR is accepted.
 
 ### G1. File names and layout
@@ -116,6 +129,22 @@ Labels used in this ADR:
 4. **[User]** A failure message names the regeneration command (G3).
 5. **[User]** The serialization-mode test of G2 runs alongside it.
 
+### V. Strict validation (open question 1)
+
+- **[User]** Every record model validates strictly: input must already have the field's type. Pydantic's default (lax) conversion is not used. This applies to every record model in the G1 table, including its nested models.
+- **[User]** [ADR-0016] C1 (unknown fields), K1 (key presence) and the open objects (`raw`, `values`, `tool_versions`) are unchanged.
+- **[User]** Record files are validated from their JSON text (Pydantic's JSON mode), one line at a time for JSON Lines files ([ADR-0012]). Strict validation of Python objects rejected the ISO 8601 timestamp string tested (probe), so a file is not decoded into Python objects before validation.
+- **[Derived]** Records built in memory are validated in Python-object mode, where a timestamp must already be a `datetime` object. The checks of [ADR-0016] T1 on its time zone and offset apply unchanged.
+
+**Timestamps in JSON input:**
+
+- **[ADR-0016] T1, unchanged:** "Timezone-aware UTC only. The offset must be zero, written as `Z` or `+00:00`." Naive timestamps and timestamps with a non-zero offset are rejected. Models do not convert.
+- **[Derived] Reading of T1:** "written as `Z` or `+00:00`", together with §11.1's "UTC, ISO 8601", is read as requiring a timestamp in JSON input to be an ISO 8601 date-time string that ends in `Z` or `+00:00`.
+  - The shared timestamp type checks the input text before Pydantic parses it.
+  - It therefore rejects a numeric string such as `"1728122531"`, which strict JSON validation alone accepts (probe).
+- **[Derived]** This applies T1's existing wording. ADR-0016 is not amended, and no accepted input form is added. If this reading is not accepted, T1 itself must be amended instead (Alternatives).
+- The exact ISO 8601 text forms accepted are open question 6.
+
 ## Alternatives considered
 
 | Alternative | Outcome |
@@ -138,6 +167,11 @@ Labels used in this ADR:
 | G6: one combined file | Rejected: departs from §30's separate schemas and hides each schema's own version. |
 | G7: checking only files named `*.schema.json` | Rejected: D4 covers every file in `docs/schemas/`, so another file there would escape the check. |
 | G7: comparing parsed JSON | Rejected: a file reformatted by hand would pass, weakening D4's "never edited by hand". |
+| V: lax validation (Pydantic's default) | Rejected: it silently converts wrong-type input, for example numbers and numeric strings to timestamps and `"yes"` to `true` (probe). |
+| V: strict validation for selected types only | Rejected: each new field needs its own judgement, and a missed field is silently lax. |
+| V: strict validation requested at each validation call | Rejected: one call without it silently reverts to lax. |
+| V: strict validation alone for timestamps | Rejected: strict JSON validation accepts numeric strings as timestamps (probe). |
+| V: amending [ADR-0016] T1 to state the text-form rule | Not adopted: T1's wording already says how the offset is written, and section V applies that reading. It remains the route if the reading is not accepted. |
 
 ## Consequences
 
@@ -148,15 +182,18 @@ Labels used in this ADR:
 - The shared timestamp type of [ADR-0016] T1 must give the same JSON Schema in both modes, or the G2 test fails.
 - A Pydantic upgrade that changes the output fails the sync test until the files are regenerated and reviewed ([ADR-0017]).
 - The generator ships inside the package. It is part of the same code that the tests run (§30).
+- Wrong-type input in a record file is rejected, not converted: for example `"10"` for `event.code` or `"yes"` for `expected_detection`.
+- Invalid fixtures cover each wrong-type case of the probe, including the numeric-string timestamp. All must fail validation.
+- A loader that decodes a file into Python objects before validation would reject every timestamp. Record files are validated from their JSON text (section V).
+- The Phase 2 normaliser converts source values to the field types explicitly before it builds a record. Records that fail mapping are counted and listed in a parse-coverage report (§12).
+- Scenario files in YAML must reach the models as JSON text. The YAML library is not decided here ([ADR-0013] open question 5).
+- The millisecond form of the T1 output (for example `…11.450Z`) was accepted by strict JSON validation (probe). Other T1 output forms, such as microseconds, were not probed; tests are to confirm that they validate again when read.
 
 ## Open questions
 
-1. **Strict or lax validation (must be decided, with the user's approval, before the event model is written):** no accepted ADR decides whether models convert input of the wrong type. It is not decided here.
-   - In its default (lax) mode, Pydantic may accept the string `"10"` for an integer field such as `event.code` and convert it to `10`.
-   - In the same mode, Pydantic may accept a number for a datetime field and read it as a Unix time. This behaviour has not been verified for the locked version. It is to be confirmed by a read-only check when this question is considered.
-   - Whether [ADR-0016] T1's wording ("The offset must be zero, written as `Z` or `+00:00`") already excludes such input is part of this question.
-   - Relevant: §37 ("rather than continuing with partial or altered data"), [ADR-0016] T1 and C1.
+1. **Strict or lax validation (resolved 2026-10-11, section V):** every record model validates strictly, and record files are validated from their JSON text. The read-only probe of the locked Pydantic is recorded in Context. Strict JSON validation accepts numeric strings as timestamps, so the shared timestamp type also checks the text form, as a [Derived] reading of [ADR-0016] T1. Relevant: §11.1, §37 ("rather than continuing with partial or altered data"), [ADR-0016] T1 and C1.
 2. **Generator module name (G3):** decided when the first model is implemented. The regeneration command is fixed with it.
 3. **Names when several versions are supported (G1):** how files are named once more than one version of a schema is accepted at the same time. Decided when a second supported version is needed.
 4. **CLI subcommand or Makefile target (G3):** whether regeneration is also offered through `cli.py` or the §30 `Makefile`. Decided when those exist.
 5. **`$id` (G5):** decided when a stable public URL exists. The repository stays private during development (D2), and §32 says "Publish the repository after phase 7".
+6. **Accepted timestamp text forms (added 2026-10-11; decided with the shared timestamp type, before the event model is written):** which ISO 8601 date-time forms ending in `Z` or `+00:00` the timestamp type accepts. Examples: a space instead of `T`, a lowercase `t` or `z`, omitted seconds, and more than six fraction digits (see also [ADR-0016] open question 1). Not decided here.
