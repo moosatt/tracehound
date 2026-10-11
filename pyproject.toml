@@ -45,3 +45,4 @@ select = ["E", "F", "W", "I", "B", "UP", "S"]
 [tool.mypy]
 strict = true
 files = ["src", "tests"]
+plugins = ["pydantic.mypy"]
