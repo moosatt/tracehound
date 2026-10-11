@@ -37,3 +37,4 @@ Each ADR has these sections:
 | [0014](0014-finding-record.md) | Finding record | Accepted |
 | [0015](0015-incident-record.md) | Incident record | Accepted |
 | [0016](0016-model-conventions.md) | Model conventions | Accepted |
+| [0017](0017-pydantic-dependency.md) | Pydantic as a runtime dependency | Accepted |
