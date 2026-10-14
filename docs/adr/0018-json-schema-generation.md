@@ -57,8 +57,8 @@ Labels used in this ADR:
 - **[D4], [D5], [D7]**: decisions in CLAUDE.md.
 - **[ADR-nnnn]**: set by that accepted ADR.
 - **[Matrix]**: approved in the Phase 0 decision matrix, as recorded in an accepted ADR. This is not blueprint text.
-- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7 and on open question 1 (section V). These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted.
-- **[Derived]**: inferred by this ADR from the sources above. It is not stated explicitly in the blueprint, in an accepted ADR or in the user's decisions. It takes effect when this ADR is accepted.
+- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7 and on open question 1 (section V), and of 2026-10-12 and 2026-10-14 on open question 6 (section V, amendment). These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted; the decisions on open question 6 take effect with their amendment.
+- **[Derived]**: inferred by this ADR from the sources above. It is not stated explicitly in the blueprint, in an accepted ADR or in the user's decisions. It takes effect when this ADR is accepted, or, if added by an amendment, with that amendment.
 
 ### G1. File names and layout
 
@@ -143,7 +143,23 @@ Labels used in this ADR:
   - The shared timestamp type checks the input text before Pydantic parses it.
   - It therefore rejects a numeric string such as `"1728122531"`, which strict JSON validation alone accepts (probe).
 - **[Derived]** This applies T1's existing wording. ADR-0016 is not amended, and no accepted input form is added. If this reading is not accepted, T1 itself must be amended instead (Alternatives).
-- The exact ISO 8601 text forms accepted are open question 6.
+- The accepted timestamp forms are set out below (open question 6, resolved 2026-10-14).
+
+**Accepted timestamp forms (open question 6, amendment of 2026-10-14):**
+
+- **[User]** In JSON input, a timestamp is accepted only as a string of this form, checked against the whole string:
+  - `YYYY-MM-DDTHH:MM:SS`, then a `.` and exactly three or exactly six fraction digits, then `Z` or `+00:00`;
+  - the digits are ASCII `0` to `9`, and the `T` and the `Z` are uppercase.
+- **[User]** Every other form is rejected. Examples: no fraction digits; one, two, four or five fraction digits, or seven or more; a space or a lowercase `t` between date and time; a lowercase `z`; omitted seconds; a date alone; surrounding whitespace; digits other than ASCII `0` to `9`; ISO 8601 basic format (`20261005T100211.450Z`); a comma before the fraction.
+- **[ADR-0016] T1:** the offset is written as `Z` or `+00:00`, so other zero-offset spellings such as `-00:00`, `+0000` and `+00` are rejected, as are non-zero offsets and timestamps with no offset.
+- **[Derived]** The form as a regular expression: `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.([0-9]{3}|[0-9]{6})(Z|\+00:00)$`. `[0-9]` is used instead of `\d`, which in Python also matches non-ASCII digits. Python code matches it with `re.fullmatch`, because `$` alone also matches before a final newline.
+- **[Derived]** This is the form [ADR-0016] T1 writes ("Millisecond digits", "Microsecond digits only when the value is more precise than a millisecond", ending in `Z`), plus the `+00:00` that T1 accepts on input. Every typed timestamp in the blueprint's examples has this form (§18, §22, §31). No other form is added.
+- **[User]** Six fraction digits whose last three are zero are accepted, and the value is written back with three digits, as T1's output rule requires: `.450000Z` is written as `.450Z`. A value with a non-zero microsecond part keeps six digits.
+- **[User]** A string of the accepted form that is not a valid date and time is rejected, for example month 13, 30 February, hour 24, minute 60 or second 60. It is never normalised or rolled over into another value; for example, hour 24 is not read as midnight of the next day ([ADR-0016] T1, "Models do not convert"; §37). How Pydantic handles such values has not been probed; tests cover them.
+- **[User]** In Python-object mode, a `datetime` is accepted when it is timezone-aware and its UTC offset is zero, whatever its time-zone object; `datetime.timezone.utc` is not required. A naive `datetime` or a non-zero offset is rejected ([ADR-0016] T1).
+- **[User]** The timestamp type's JSON Schema states both `"format": "date-time"` and the regular expression above as `"pattern"`, identically in validation and serialization mode (G2).
+- **[Derived]** The type declares this JSON Schema itself, as part of the model definition. This is not post-processing of Pydantic's output (G4).
+- **Not decided here:** how source values more precise than a microsecond are reduced ([ADR-0016] open question 1); whether timestamps other than `ts_utc` need their own original value and precision label, and how coarse source values are written ([ADR-0009] open questions 7 and 8). Source text in any other form is kept in `ts_original`, which is a plain string ([ADR-0016] T1).
 
 ## Alternatives considered
 
@@ -172,6 +188,13 @@ Labels used in this ADR:
 | V: strict validation requested at each validation call | Rejected: one call without it silently reverts to lax. |
 | V: strict validation alone for timestamps | Rejected: strict JSON validation accepts numeric strings as timestamps (probe). |
 | V: amending [ADR-0016] T1 to state the text-form rule | Not adopted: T1's wording already says how the offset is written, and section V applies that reading. It remains the route if the reading is not accepted. |
+| Open question 6: any RFC 3339 date-time with a zero offset | Rejected: admits forms TraceHound never writes, such as a lowercase `t` or `z`, a space separator and any number of fraction digits. |
+| Open question 6: no fraction digits, or one to six | Rejected: a value written without fraction digits does not show millisecond precision (§11.1, [ADR-0009] section 3.3a); the other lengths are forms T1 never writes. |
+| Open question 6: more than six fraction digits, truncated or rounded | Rejected: alters the value (§37). A Python `datetime` holds at most microseconds; handling finer source values is [ADR-0016] open question 1. |
+| Open question 6: six digits ending in `000` rejected as non-canonical | Rejected: the value is a valid UTC timestamp and is unchanged when written with three digits. |
+| Open question 6: invalid date or time values normalised or rolled over (for example hour 24 read as the next day) | Rejected: alters the value (§37; [ADR-0016] T1, "Models do not convert"). |
+| Open question 6: the text check in the model only, with no `pattern` in the published schema | Rejected: the published schema would accept strings the model rejects (D4). |
+| Open question 6: in Python-object mode, only `datetime.timezone.utc` | Rejected: T1 requires a zero offset, not a particular time-zone object. |
 
 ## Consequences
 
@@ -188,6 +211,10 @@ Labels used in this ADR:
 - The Phase 2 normaliser converts source values to the field types explicitly before it builds a record. Records that fail mapping are counted and listed in a parse-coverage report (§12).
 - Scenario files in YAML must reach the models as JSON text. The YAML library is not decided here ([ADR-0013] open question 5).
 - The millisecond form of the T1 output (for example `…11.450Z`) was accepted by strict JSON validation (probe). Other T1 output forms, such as microseconds, were not probed; tests are to confirm that they validate again when read.
+- A typed timestamp without fraction digits, such as `"2026-10-05T10:01:58Z"`, is rejected. In the blueprint this form appears only in the §31 evidence example, inside the open object `values`, which [ADR-0016] T1 does not cover.
+- Hand-written fixtures write typed timestamps in the accepted form, as the §22 and §31 examples do.
+- Writing a timestamp and validating the written text again preserves the timestamp value and its precision: no non-zero digit is lost and none is added. It does not preserve the digit count of the original input: six-digit input whose last three digits are zero is written back with three digits. The precision label `ts_precision` is a separate field ([ADR-0009] section 3.3a), unaffected by the timestamp type.
+- The published `pattern` checks the text form only. A JSON Schema validator that does not assert `format` accepts a string such as `"2026-02-30T10:00:00.000Z"`, which the model rejects. Fixtures are validated through the models ([ADR-0016] section 4).
 
 ## Open questions
 
@@ -196,4 +223,8 @@ Labels used in this ADR:
 3. **Names when several versions are supported (G1):** how files are named once more than one version of a schema is accepted at the same time. Decided when a second supported version is needed.
 4. **CLI subcommand or Makefile target (G3):** whether regeneration is also offered through `cli.py` or the §30 `Makefile`. Decided when those exist.
 5. **`$id` (G5):** decided when a stable public URL exists. The repository stays private during development (D2), and §32 says "Publish the repository after phase 7".
-6. **Accepted timestamp text forms (added 2026-10-11; decided with the shared timestamp type, before the event model is written):** which ISO 8601 date-time forms ending in `Z` or `+00:00` the timestamp type accepts. Examples: a space instead of `T`, a lowercase `t` or `z`, omitted seconds, and more than six fraction digits (see also [ADR-0016] open question 1). Not decided here.
+6. **Accepted timestamp text forms (resolved 2026-10-14, section V):** in JSON input, an uppercase `T`, exactly three or six fraction digits, and `Z` or `+00:00`; every other form is rejected, and invalid date or time values are rejected, never rolled over. In Python-object mode, any timezone-aware `datetime` with a zero UTC offset. The published schema states `format` and `pattern`. [ADR-0016] open question 1 and [ADR-0009] open questions 7 and 8 stay open.
+
+## Amendments
+
+- **2026-10-14, open question 6:** section V adds the accepted timestamp forms, in JSON input and in Python-object mode, the rejection of invalid date and time values, and the timestamp type's published `format` and `pattern`. Open question 6 is resolved. Alternatives gain seven rows and Consequences four bullets. The label definitions note the new decision dates. No earlier decision changes; [ADR-0016] is not amended.
