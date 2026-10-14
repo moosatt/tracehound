@@ -25,7 +25,7 @@
 
 Labels used in this section:
 - **[Blueprint]**: stated in the blueprint.
-- **[User]**: the user's explicit decision. T1, C1 and C2 come from the 2026-10-07 decision sheet. Q3 (section 4, scope of the ID rule) was decided on 2026-10-10. K1 (section 5, key presence) and the configuration hash (section 6) were decided on 2026-10-11. A rule that this ADR only restates from another accepted ADR cites that ADR instead (for example `detection_id`, ADR-0014).
+- **[User]**: the user's explicit decision. T1, C1 and C2 come from the 2026-10-07 decision sheet. Q3 (section 4, scope of the ID rule) was decided on 2026-10-10. K1 (section 5, key presence) and the configuration hash (section 6) were decided on 2026-10-11. The rules for values in open objects (section 2) were decided on 2026-10-14. A rule that this ADR only restates from another accepted ADR cites that ADR instead (for example `detection_id`, ADR-0014).
 - **[Matrix]**: approved in the Phase 0 decision matrix.
 - **[D4]**: decision D4 in CLAUDE.md.
 
@@ -60,6 +60,12 @@ Labels used in this section:
   - the event's `raw` (ADR-0009);
   - the evidence `values` (ADR-0010);
   - the ground-truth header's `tool_versions` (ADR-0012).
+- **Open-object values [User] (decided 2026-10-14):** an open object accepts any keys, but each value inside it must be a JSON value: a string, a finite number, `true`, `false`, `null`, or a list or object of such values, at any depth.
+  - A value that is not a JSON value is rejected, never converted. This concerns records built in memory, for example a `tuple`, `set`, `datetime`, `Decimal` or `bytes` value.
+  - A non-finite number is rejected, never written: NaN, Infinity or -Infinity, including a JSON number too large for a floating-point value, such as `1e400`, which is read as infinity.
+  - Finite JSON values are kept unchanged.
+  - These rules apply to all three open objects above.
+- **Basis:** [Blueprint] §11.4, "Unknown fields are preserved in a raw field, never dropped", and §37, "rather than continuing with partial or altered data". The blueprint does not state rules for the values in open objects; these are a project decision. A read-only probe of the locked Pydantic (2.14.0, 2026-10-14) found that, without them, non-finite numbers are accepted and written as `null`, and an untyped value accepts Python-only values and changes them when written (for example a `set` to a list, a `datetime` to text).
 
 ### 3. Mutability [User] C2
 
@@ -142,6 +148,10 @@ Labels used in this section:
 | Allow and keep unknown fields | Rejected (C1): would admit fields such as `ground_truth_match` into an incident (§19). |
 | Frozen records | Rejected for Phase 0 (C2): not required by the blueprint. |
 | Nullable fields may be left out and read as `null` (K2) | Rejected (K1): one record would have two valid encodings, and it conflicts with ADR-0012's decision that the `target_host` key is always present. |
+| Open-object values: any Python value | Rejected: Python-only values are changed when written, for example a `set` to a list or a `datetime` to text (probe). |
+| Open-object values: non-finite numbers accepted | Rejected: they are written as `null`, which alters the value (§37; probe). |
+| Open-object values: non-finite numbers written as strings, or as `NaN` and `Infinity` literals | Rejected: strings change the value's type, and the literals are not valid JSON. |
+| Open-object values: rules decided separately for each open object | Rejected: the three open objects would follow different rules for the same kind of value. |
 
 ## Consequences
 
@@ -149,6 +159,8 @@ Labels used in this section:
 - Fixtures with naive, non-UTC or unknown-field data must fail validation.
 - Pydantic's default datetime output differs from this format, so the shared timestamp type needs its own output format.
 - The generated JSON Schema lists every defined field in `required`. A nullable field's type also allows `null`. No field has a default that would let its key be left out (section 5).
+- The three open objects share one type, which applies the rules on their values (section 2).
+- A source value that cannot be stored as such a value is converted explicitly by the Phase 2 normaliser, or reported. How is decided with the normaliser (§12, parse-coverage report).
 
 ## Open questions
 
@@ -162,3 +174,4 @@ Labels used in this section:
 - **2026-10-10, Q3:** section 4 adds the definition of an ID and the fields the ID rule covers and does not cover. Open question 3 (uniqueness) is added. No existing rule changes.
 - **2026-10-11, K1:** section 5 adds the key-presence rule. No field type changes.
 - **2026-10-11, configuration hash:** section 6 places the configuration hash on each record, as a project interpretation of §36 and §42, and excludes the scenario file. Open question 4 is added. ADR-0009, ADR-0010 and ADR-0014 gain a `config_hash` field. ADR-0015 is unchanged.
+- **2026-10-14, open-object values:** section 2 adds rules for the values inside open objects: JSON values only, and no non-finite numbers. Alternatives gain four rows and Consequences two bullets. No existing rule changes. ADR-0009, ADR-0010 and ADR-0012, which define the open objects, are not amended.
