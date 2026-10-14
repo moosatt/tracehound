@@ -276,6 +276,20 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
 - Do not install software or change system configuration without the user's approval.
 - Each change must keep tests and CI green and add tests for new behaviour.
 
+### Skills
+
+- At the start of each session, follow the Superpowers `using-superpowers` skill when it is available and applicable.
+- Use the skill that matches the task:
+  - Superpowers `writing-plans` before planning non-trivial implementation work;
+  - Superpowers `test-driven-development` for suitable implementation tasks;
+  - Superpowers `systematic-debugging` when investigating failures;
+  - Superpowers `verification-before-completion` before claiming work is complete;
+  - Karpathy `karpathy-guidelines` when writing, reviewing or refactoring code.
+- Use other installed skills only when their documented purpose matches the task.
+- Report it honestly when a relevant skill is unavailable or cannot be invoked. Never claim a skill was used unless it was actually invoked.
+- The blueprint (§0), the accepted ADRs, the user's explicit instructions and the approved phase boundaries take precedence over generic skill guidance.
+- Skills never replace manual approval. They do not authorise bypassing permission prompts, installing dependencies, changing configuration, staging, committing, amending, pushing, creating worktrees, spawning subagents, merging branches or finishing branches without the user's explicit approval.
+
 ## 15. Current status
 
 - The repository contains the blueprint DOCX, its derived Markdown copy `docs/blueprint.md`, and this file.
