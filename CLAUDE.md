@@ -309,6 +309,12 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
       - `NonEmptyStr`: a non-empty string, used for IDs.
       - `UtcTimestamp`, the shared timestamp type (ADR-0016 T1; ADR-0018 section V): it accepts only the approved JSON text forms; rejects invalid dates and times, naive values and non-zero offsets; writes canonical `Z` output; and publishes `format: date-time` and `pattern` in both schema modes.
     - `tests/unit/test_model_conventions.py`: 166 tests of these conventions.
+  - First typed model, Task 2a: the open-object type and the JSON record reader (committed in `ddcffeb`):
+    - `src/tracehound/models/conventions.py` adds:
+      - `OpenObject`, the shared open-object type (ADR-0016 section 2): values must be JSON values, and non-finite numbers are rejected at any depth.
+      - `validate_json_record(model, text)` (ADR-0018 section V): it rejects a key repeated within any JSON object, at any depth, with `DuplicateKeyError`. It refuses text that `json.loads` cannot parse with `UnparseableRecordError`, keeping the original exception as the cause and never falling back to Pydantic's parser. It then validates the text with the model in JSON mode. It accepts `RecordModel` subclasses only.
+      - `DuplicateKeyError` and `UnparseableRecordError`, both subclasses of `ValueError`.
+    - `tests/unit/test_model_conventions.py`: 56 tests added, 222 in all.
 - A local `.venv` exists, created with `uv sync --locked`, and the pre-commit hook is installed in `.git/hooks/`. Neither is tracked.
 - Checks confirmed for Task 1:
   - `uv run --locked pytest`: 167 tests passed.
@@ -317,8 +323,15 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
   - `uv run --locked mypy`: no issues in 5 source files.
   - `git diff --cached --check`: no whitespace errors in the staged changes.
   - The three pre-commit hooks (`ruff format`, `ruff check`, mypy) passed on commit `372a699`. `pre-commit run --all-files` has not been run since that commit.
+- Checks confirmed for Task 2a:
+  - `uv run --locked pytest`: 223 tests passed.
+  - `uv run --locked ruff format --check`: 19 files already formatted.
+  - `uv run --locked ruff check`: all checks passed.
+  - `uv run --locked mypy`: no issues in 5 source files.
+  - `git diff --cached --check`: no whitespace errors in the staged changes.
+  - The three pre-commit hooks passed on commit `ddcffeb`. `pre-commit run --all-files` has still not been run.
 - **Phase 0 is not complete.** Pending, each step awaiting explicit user approval:
-  - First typed model, Task 2: the normalised event model (ADR-0009), the shared open-object type (ADR-0016 section 2), `validate_json_record` (ADR-0018 section V), and the event fixtures.
+  - First typed model, Task 2b: the normalised event model (ADR-0009), the event fixtures, and their tests. Fixtures are read through `validate_json_record` (ADR-0018 section V).
   - First typed model, Task 3: the schema generator (ADR-0018 G3), the generated `docs/schemas/event.schema.json`, and the schema sync and consistency tests (ADR-0018 G2, G7).
   - First typed model, Task 4: align ADR-0018 with the implementation. This covers:
     - the section V wording: timestamp text is parsed with `datetime.fromisoformat`, and invalid dates and times are now tested;
