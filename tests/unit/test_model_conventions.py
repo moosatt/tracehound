@@ -2,22 +2,35 @@
 
 Covers the strict base model (ADR-0016 C1 and C2; ADR-0018 section V), the
 non-empty string type (ADR-0016 section 4) and the shared UTC timestamp type
-(ADR-0016 T1; ADR-0018 section V, amendment of 2026-10-14).
+(ADR-0016 T1; ADR-0018 section V, amendment of 2026-10-14). Also covers the
+shared open-object type (ADR-0016 section 2) and the record reader
+``validate_json_record`` (ADR-0018 section V, reading record files).
 
 Rejection tests start from a valid baseline record and change one value. Each
 group has a control showing that the unchanged baseline is accepted.
 """
 
 import json
+import math
 import re
+import sys
 from datetime import UTC, datetime, timedelta, timezone, tzinfo
+from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
 from pydantic.json_schema import JsonSchemaMode
 from pydantic_core import PydanticSerializationError
 
-from tracehound.models.conventions import NonEmptyStr, RecordModel, UtcTimestamp
+from tracehound.models.conventions import (
+    DuplicateKeyError,
+    NonEmptyStr,
+    OpenObject,
+    RecordModel,
+    UnparseableRecordError,
+    UtcTimestamp,
+    validate_json_record,
+)
 
 # The accepted text form, copied from ADR-0018 section V. A literal, so that
 # the expectation does not reuse the code under test.
@@ -30,6 +43,15 @@ BASELINE_TEXT = "2026-10-05T10:02:11.450Z"
 BASELINE_VALUE = datetime(2026, 10, 5, 10, 2, 11, 450000, tzinfo=UTC)
 PLUS_TWO = timezone(timedelta(hours=2))
 MINUS_FIVE = timezone(timedelta(hours=-5))
+
+# Built with chr() so the source stays ASCII and no escape is reinterpreted.
+BACKSLASH = chr(0x5C)
+ESC = chr(0x1B)
+
+# Nesting deeper than the recursion limit makes json.loads raise RecursionError.
+DEEP_NESTING = sys.getrecursionlimit()
+
+WRAPPED_BASELINE = '{"count": 1, "inner": {"name": "a"}, "data": {"v": 1}}'
 
 
 class Stamped(RecordModel):
@@ -48,6 +70,20 @@ class Named(RecordModel):
     """Test-only record with one non-empty string field."""
 
     name: NonEmptyStr
+
+
+class Inner(RecordModel):
+    """Test-only nested record."""
+
+    name: str
+
+
+class Wrapped(RecordModel):
+    """Test-only record with a field, a nested record and an open object."""
+
+    count: int
+    inner: Inner
+    data: OpenObject
 
 
 class ZeroOffset(tzinfo):
@@ -106,6 +142,28 @@ def assert_rejected_at(
     errors = excinfo.value.errors()
     assert errors
     assert all(error["loc"][0] == field for error in errors)
+
+
+def wrapped_json(data: str) -> str:
+    """A Wrapped record as JSON text, with ``data`` as its open object's text."""
+    return '{"count": 1, "inner": {"name": "a"}, "data": ' + data + "}"
+
+
+def wrapped_python(data: object) -> dict[str, object]:
+    """A Wrapped record as Python input, with ``data`` as its open object."""
+    return {"count": 1, "inner": Inner(name="a"), "data": data}
+
+
+def written_data(record: Wrapped) -> object:
+    """The open object as it appears in the record's JSON output."""
+    return json.loads(record.model_dump_json())["data"]
+
+
+def unparseable_message(text: str) -> str:
+    """The message of the error raised for text json.loads cannot parse."""
+    with pytest.raises(UnparseableRecordError) as excinfo:
+        validate_json_record(Wrapped, text)
+    return str(excinfo.value)
 
 
 # Accepted JSON text: (input, parsed value, written text), derived by hand.
@@ -284,6 +342,109 @@ ASSIGNED_INVALID = [
         id="C11-plus-two-hours",
     ),
 ]
+
+# Non-finite numbers in Python input.
+NON_FINITE_PYTHON = [
+    pytest.param({"v": math.nan}, id="nan"),
+    pytest.param({"v": math.inf}, id="inf"),
+    pytest.param({"v": -math.inf}, id="minus-inf"),
+    pytest.param({"v": [1.0, math.nan]}, id="nan-in-list"),
+    pytest.param({"v": {"k": math.inf}}, id="inf-in-object"),
+]
+
+# Non-finite numbers in JSON text; 1e400 is read as infinity.
+NON_FINITE_JSON = [
+    pytest.param('{"v": NaN}', id="NaN"),
+    pytest.param('{"v": Infinity}', id="Infinity"),
+    pytest.param('{"v": -Infinity}', id="minus-Infinity"),
+    pytest.param('{"v": 1e400}', id="1e400"),
+    pytest.param('{"v": -1e400}', id="minus-1e400"),
+    pytest.param('{"v": [1, NaN]}', id="NaN-in-list"),
+    pytest.param('{"v": {"k": Infinity}}', id="Infinity-in-object"),
+]
+
+# Finite numbers: (Python value, JSON text), each kept unchanged.
+FINITE_NUMBERS = [
+    pytest.param(1.5, "1.5", id="1.5"),
+    pytest.param(1.0, "1.0", id="1.0"),
+    pytest.param(0.0, "0.0", id="0.0"),
+    pytest.param(1e308, "1e308", id="1e308"),
+    pytest.param(
+        123456789012345678901234567890,
+        "123456789012345678901234567890",
+        id="30-digit-integer",
+    ),
+]
+
+# Python values that are not JSON values.
+NON_JSON_PYTHON = [
+    pytest.param({"v": (1, 2)}, id="tuple"),
+    pytest.param({"v": {1}}, id="set"),
+    pytest.param({"v": datetime(2026, 10, 5, 10, 2, 11, tzinfo=UTC)}, id="datetime"),
+    pytest.param({"v": Decimal("1.5")}, id="decimal"),
+    pytest.param({"v": b"x"}, id="bytes"),
+    pytest.param(
+        {"v": {"k": [datetime(2026, 10, 5, tzinfo=UTC)]}}, id="nested-datetime"
+    ),
+    pytest.param({"v": object()}, id="object"),
+]
+
+# JSON values in Python input, each kept unchanged.
+JSON_VALUES = [
+    pytest.param(1, id="integer"),
+    pytest.param(1.5, id="float"),
+    pytest.param(True, id="true"),
+    pytest.param(None, id="null"),
+    pytest.param("x", id="string"),
+    pytest.param([1, "a"], id="list"),
+    pytest.param({"k": [1]}, id="object"),
+]
+
+# Record text that repeats a key, each one change from WRAPPED_BASELINE.
+DUPLICATE_KEYS = [
+    pytest.param(
+        '{"count": 1, "count": 1, "inner": {"name": "a"}, "data": {"v": 1}}',
+        id="RD1-top-level-same-value",
+    ),
+    pytest.param(
+        '{"count": 1, "count": "x", "inner": {"name": "a"}, "data": {"v": 1}}',
+        id="RD2-top-level-wrong-type",
+    ),
+    pytest.param(
+        '{"count": 1, "inner": {"name": "a", "name": "b"}, "data": {"v": 1}}',
+        id="RD3-nested-object",
+    ),
+    pytest.param(wrapped_json('{"v": 1, "v": 2}'), id="RD4-open-object"),
+    pytest.param(
+        wrapped_json('{"v": {"k": 1, "k": 2}}'), id="RD5-object-in-open-object"
+    ),
+    pytest.param(wrapped_json('{"v": [{"k": 1, "k": 2}]}'), id="RD6-object-in-list"),
+    pytest.param(
+        '{"count": 1, "inner": {"name": "a"}, "data": {"v": 1}, "data": {"v": 1}}',
+        id="RD7-open-object-repeated",
+    ),
+    pytest.param(
+        wrapped_json('{"v": 1, "' + BACKSLASH + 'u0076": 1}'),
+        id="RD8-escaped-spelling",
+    ),
+]
+
+# Text json.loads cannot parse: (text, the exact type of the expected cause).
+RU1 = pytest.param(wrapped_json("THMARKER"), json.JSONDecodeError, id="RU1-malformed")
+RU2 = pytest.param(
+    chr(0xFEFF) + WRAPPED_BASELINE, json.JSONDecodeError, id="RU2-byte-order-mark"
+)
+RU3 = pytest.param(
+    wrapped_json('{"v": ' + "1" * 4301 + "}"),
+    ValueError,
+    id="RU3-integer-over-digit-limit",
+)
+RU4 = pytest.param(
+    wrapped_json('{"v": ' + "[" * DEEP_NESTING + "]" * DEEP_NESTING + "}"),
+    RecursionError,
+    id="RU4-nesting-beyond-recursion-limit",
+)
+UNPARSEABLE = [RU1, RU2, RU3, RU4]
 
 
 # Timestamps in JSON input
@@ -500,3 +661,111 @@ def test_record_is_mutable() -> None:
     record = Counted(count=10)
     record.count = 11
     assert record.count == 11
+
+
+# Open objects
+
+
+def test_open_object_baseline_is_accepted() -> None:
+    assert Wrapped.model_validate(wrapped_python({"v": 1})).data == {"v": 1}
+    assert validate_json_record(Wrapped, WRAPPED_BASELINE).data == {"v": 1}
+
+
+@pytest.mark.parametrize("data", NON_FINITE_PYTHON)
+def test_non_finite_number_is_rejected_in_python(data: object) -> None:
+    with pytest.raises(ValidationError) as excinfo:
+        Wrapped.model_validate(wrapped_python(data))
+    assert_rejected_at(excinfo, "data")
+
+
+@pytest.mark.parametrize("data", NON_FINITE_JSON)
+def test_non_finite_number_is_rejected_in_json(data: str) -> None:
+    with pytest.raises(ValidationError) as excinfo:
+        validate_json_record(Wrapped, wrapped_json(data))
+    assert_rejected_at(excinfo, "data")
+
+
+@pytest.mark.parametrize(("value", "text"), FINITE_NUMBERS)
+def test_finite_number_is_kept_in_python(value: object, text: str) -> None:
+    record = Wrapped.model_validate(wrapped_python({"v": value}))
+    assert repr(record.model_dump()["data"]) == repr({"v": value})
+    assert repr(written_data(record)) == repr({"v": value})
+
+
+@pytest.mark.parametrize(("value", "text"), FINITE_NUMBERS)
+def test_finite_number_is_kept_in_json(value: object, text: str) -> None:
+    record = validate_json_record(Wrapped, wrapped_json('{"v": ' + text + "}"))
+    assert repr(record.data) == repr({"v": value})
+    assert repr(written_data(record)) == repr({"v": value})
+
+
+@pytest.mark.parametrize("data", NON_JSON_PYTHON)
+def test_non_json_value_is_rejected_in_python(data: object) -> None:
+    with pytest.raises(ValidationError) as excinfo:
+        Wrapped.model_validate(wrapped_python(data))
+    assert_rejected_at(excinfo, "data")
+
+
+@pytest.mark.parametrize("value", JSON_VALUES)
+def test_json_value_is_kept_in_python(value: object) -> None:
+    record = Wrapped.model_validate(wrapped_python({"v": value}))
+    assert repr(record.model_dump()["data"]) == repr({"v": value})
+    assert repr(written_data(record)) == repr({"v": value})
+
+
+# Reading JSON record files
+
+
+def test_reader_returns_validated_record() -> None:
+    record = validate_json_record(Wrapped, WRAPPED_BASELINE)
+    assert type(record) is Wrapped
+    assert record == Wrapped(count=1, inner=Inner(name="a"), data={"v": 1})
+
+
+def test_reader_accepts_same_key_in_different_objects() -> None:
+    text = wrapped_json('{"name": "a", "inner": {"name": "a"}}')
+    record = validate_json_record(Wrapped, text)
+    assert record.inner.name == "a"
+    assert record.data == {"name": "a", "inner": {"name": "a"}}
+
+
+def test_reader_passes_model_rejections_through() -> None:
+    text = '{"count": "1", "inner": {"name": "a"}, "data": {"v": 1}}'
+    with pytest.raises(ValidationError) as excinfo:
+        validate_json_record(Wrapped, text)
+    assert_rejected_at(excinfo, "count")
+
+
+@pytest.mark.parametrize("text", DUPLICATE_KEYS)
+def test_reader_rejects_duplicate_keys(text: str) -> None:
+    with pytest.raises(DuplicateKeyError):
+        validate_json_record(Wrapped, text)
+
+
+def test_duplicate_key_message_escapes_control_characters() -> None:
+    key = "a" + BACKSLASH + "u001b"
+    text = wrapped_json('{"' + key + '": 1, "' + key + '": 2}')
+    with pytest.raises(DuplicateKeyError) as excinfo:
+        validate_json_record(Wrapped, text)
+    assert ESC not in str(excinfo.value)
+
+
+@pytest.mark.parametrize(("text", "cause"), UNPARSEABLE)
+def test_reader_rejects_unparseable_text(text: str, cause: type[BaseException]) -> None:
+    with pytest.raises(UnparseableRecordError) as excinfo:
+        validate_json_record(Wrapped, text)
+    assert type(excinfo.value.__cause__) is cause
+
+
+def test_unparseable_message_does_not_echo_input() -> None:
+    assert "THMARKER" not in unparseable_message(wrapped_json("THMARKER"))
+
+
+@pytest.mark.parametrize(("text", "cause"), [RU3, RU4])
+def test_reader_leaves_process_limits_unchanged(
+    text: str, cause: type[BaseException]
+) -> None:
+    before = (sys.get_int_max_str_digits(), sys.getrecursionlimit())
+    with pytest.raises(UnparseableRecordError):
+        validate_json_record(Wrapped, text)
+    assert (sys.get_int_max_str_digits(), sys.getrecursionlimit()) == before
