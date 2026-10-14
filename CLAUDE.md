@@ -298,12 +298,33 @@ Overengineering. Unnecessary technologies. Scope creep. Weak detection logic tha
     - `pyproject.toml`: project metadata, the `uv_build` build backend and the `[tool.uv]` pins. The only runtime dependency is `pydantic>=2.14.0` (ADR-0017). The development tools are in the `dev` group (D7), not runtime dependencies.
     - `.python-version`: pins the interpreter to 3.11.9 (D1).
     - `uv.lock`: includes the hash-verified `uv_build` build constraint.
-    - `src/tracehound/`: the package skeleton, holding only `__init__.py` (a docstring) and `py.typed`.
+    - `src/tracehound/`: the package skeleton, `__init__.py` (a docstring) and `py.typed`.
   - Repository policy: `.gitignore` (blocks evidence, credentials, environments and caches) and `.gitattributes` (LF line endings; byte-exact test fixtures).
   - Development tooling (D7): the uv `dev` group in `pyproject.toml` and `uv.lock`, `.pre-commit-config.yaml`, and the smoke test `tests/unit/test_package.py`.
   - Architecture decision records: `docs/adr/` with its README and ADRs 0008–0016 (Accepted), which define the Phase 0 records. ADR-0017 (Pydantic as a runtime dependency) is Accepted and indexed in `docs/adr/README.md`. Pydantic 2.14.0, with `pydantic-core` 2.50.0, is added and locked. Step 4.4 of ADR-0017 enables the Pydantic mypy plugin (`pydantic.mypy`) in `[tool.mypy]`, with its optional settings left at their defaults. ADR-0018 (JSON Schema generation) is Accepted and indexed in `docs/adr/README.md`. ADRs 0001–0007 are reserved for transcribing D1–D7 and are not yet written.
-- A local `.venv` exists, created with `uv sync --locked`, and the pre-commit hook is installed in `.git/hooks/`. Neither is tracked. pytest, `ruff format --check`, `ruff check`, mypy and `pre-commit run --all-files` all pass.
-- There is no implementation code beyond the package skeleton and the smoke test. The rest of Phase 0 is not done: CI, the Phase 0 schemas (D5) including the ground-truth format, and the empty pipeline skeleton (§32). Each next step awaits explicit user approval.
+  - First typed model, Task 1: shared model conventions (committed in `372a699`):
+    - `src/tracehound/models/__init__.py`: a docstring only.
+    - `src/tracehound/models/conventions.py`:
+      - `RecordModel`: strict validation, unknown fields rejected, records mutable, assignment not validated.
+      - `NonEmptyStr`: a non-empty string, used for IDs.
+      - `UtcTimestamp`, the shared timestamp type (ADR-0016 T1; ADR-0018 section V): it accepts only the approved JSON text forms; rejects invalid dates and times, naive values and non-zero offsets; writes canonical `Z` output; and publishes `format: date-time` and `pattern` in both schema modes.
+    - `tests/unit/test_model_conventions.py`: 166 tests of these conventions.
+- A local `.venv` exists, created with `uv sync --locked`, and the pre-commit hook is installed in `.git/hooks/`. Neither is tracked.
+- Checks confirmed for Task 1:
+  - `uv run --locked pytest`: 167 tests passed.
+  - `uv run --locked ruff format --check`: 19 files already formatted.
+  - `uv run --locked ruff check`: all checks passed.
+  - `uv run --locked mypy`: no issues in 5 source files.
+  - `git diff --cached --check`: no whitespace errors in the staged changes.
+  - The three pre-commit hooks (`ruff format`, `ruff check`, mypy) passed on commit `372a699`. `pre-commit run --all-files` has not been run since that commit.
+- **Phase 0 is not complete.** Pending, each step awaiting explicit user approval:
+  - First typed model, Task 2: the normalised event model (ADR-0009), the shared open-object type (ADR-0016 section 2), `validate_json_record` (ADR-0018 section V), and the event fixtures.
+  - First typed model, Task 3: the schema generator (ADR-0018 G3), the generated `docs/schemas/event.schema.json`, and the schema sync and consistency tests (ADR-0018 G2, G7).
+  - First typed model, Task 4: align ADR-0018 with the implementation. This covers:
+    - the section V wording: timestamp text is parsed with `datetime.fromisoformat`, and invalid dates and times are now tested;
+    - the Q1 bullet: in JSON input, the checked text is parsed with `datetime.fromisoformat`; custom output applies to JSON only; and writing refuses a timestamp that is not UTC;
+    - the generator-module question: record the module name and regeneration command, resolving ADR-0018 open question 2.
+  - The remaining Phase 0 deliverables: the finding, evidence, incident, ground-truth (header and step) and scenario models and their schemas (D5), CI, and the empty pipeline skeleton (§32).
 - Pending decisions are tracked in conversation and, once made, recorded as ADRs in `docs/adr/`.
 
 ### Approved decisions (to be transcribed into ADRs when `docs/adr/` exists)
