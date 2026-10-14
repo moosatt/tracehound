@@ -57,7 +57,7 @@ Labels used in this ADR:
 - **[D4], [D5], [D7]**: decisions in CLAUDE.md.
 - **[ADR-nnnn]**: set by that accepted ADR.
 - **[Matrix]**: approved in the Phase 0 decision matrix, as recorded in an accepted ADR. This is not blueprint text.
-- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7 and on open question 1 (section V), and of 2026-10-12 and 2026-10-14 on open question 6 (section V, amendment). These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted; the decisions on open question 6 take effect with their amendment.
+- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7 and on open question 1 (section V), and of 2026-10-12 and 2026-10-14 on open question 6 (section V, amendment). These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted; the decisions on open question 6 take effect with their amendment. The user's decisions of 2026-10-14 on reading record files and on the rules the schemas cannot express (section V, amendment) take effect with that amendment.
 - **[Derived]**: inferred by this ADR from the sources above. It is not stated explicitly in the blueprint, in an accepted ADR or in the user's decisions. It takes effect when this ADR is accepted, or, if added by an amendment, with that amendment.
 
 ### G1. File names and layout
@@ -161,6 +161,23 @@ Labels used in this ADR:
 - **[Derived]** The type declares this JSON Schema itself, as part of the model definition. This is not post-processing of Pydantic's output (G4).
 - **Not decided here:** how source values more precise than a microsecond are reduced ([ADR-0016] open question 1); whether timestamps other than `ts_utc` need their own original value and precision label, and how coarse source values are written ([ADR-0009] open questions 7 and 8). Source text in any other form is kept in `ts_original`, which is a plain string ([ADR-0016] T1).
 
+**Reading record files (amendment of 2026-10-14):**
+
+- **[User]** JSON and JSON Lines record files are read through one shared function, `validate_json_record(model, text)`, which returns the validated record. Each JSON Lines record is passed to it separately.
+- **[User]** The function rejects any JSON object that repeats a key, at any depth: at the top level, inside a nested object, inside an open object, or when a whole open object is repeated. The same key in different objects is allowed. It checks duplicate keys only; all other checks are made by the model, including the rules on open-object values ([ADR-0016] section 2).
+- **Basis:** [Blueprint] §37, "rather than continuing with partial or altered data", and [ADR-0016] C1, "Unknown fields are never silently discarded". The blueprint does not mention duplicate keys; this is a project decision. A read-only probe of the locked Pydantic (2.14.0, 2026-10-14) found that its JSON parsing keeps the last of repeated keys, silently, at every level.
+- **[Derived]** Validating JSON text with Pydantic directly skips the duplicate-key check, so every reader of record files, and every test that reads fixtures, uses the function.
+
+**Rules the published schemas cannot express (amendment of 2026-10-14):**
+
+- **[User]** The generated schemas describe each record's structure and types. These rules are enforced only by the models and by `validate_json_record`:
+  - R1, the process key rule: `process.guid` may be null only if `process.pid` and `process.start` are both set ([ADR-0009] section 3.4);
+  - R2, calendar validity of timestamps, which the schema states only through `format: date-time` (see Consequences);
+  - R3, the rules on open-object values ([ADR-0016] section 2). NaN and Infinity are not valid JSON, but a number such as `1e400` is, and the schema allows it;
+  - R4, no duplicate keys (above). JSON Schema checks parsed data, in which repeated keys no longer appear;
+  - R5, strict integers. In JSON Schema draft 2020-12, `"type": "integer"` also matches a number with a zero fractional part, such as `10.0`, which the strict models reject.
+- **[User]** No schema rules are written by hand and no JSON Schema validator library is added. Where a rule belongs to one record model, that model's docstring states it in one sentence, so it appears in the generated schema's `description`. For the normalised event: the process key rule on the process object, and the reading and open-object rules on the event itself.
+
 ## Alternatives considered
 
 | Alternative | Outcome |
@@ -195,6 +212,10 @@ Labels used in this ADR:
 | Open question 6: invalid date or time values normalised or rolled over (for example hour 24 read as the next day) | Rejected: alters the value (§37; [ADR-0016] T1, "Models do not convert"). |
 | Open question 6: the text check in the model only, with no `pattern` in the published schema | Rejected: the published schema would accept strings the model rejects (D4). |
 | Open question 6: in Python-object mode, only `datetime.timezone.utc` | Rejected: T1 requires a zero offset, not a particular time-zone object. |
+| V: duplicate keys accepted, keeping the last value (Pydantic's behaviour) | Rejected: earlier values are dropped without notice (§37; [ADR-0016] C1; probe). |
+| V: the duplicate-key decision deferred to the first stage that reads record files | Rejected: Phase 0 fixtures would be read without the check. |
+| V: the reader also rejects non-finite numbers | Rejected: [ADR-0016] section 2 rejects them in the model, and each rule is enforced in one place. |
+| V: rules the schemas cannot express written into the schema by hand, or checked with a JSON Schema validator | Rejected: a hand-written schema contradicts D4 and G4, and could not be tested without a validator library, a new dependency (§40). Most of R2 to R5 cannot be expressed in JSON Schema at all. |
 
 ## Consequences
 
@@ -215,6 +236,9 @@ Labels used in this ADR:
 - Hand-written fixtures write typed timestamps in the accepted form, as the §22 and §31 examples do.
 - Writing a timestamp and validating the written text again preserves the timestamp value and its precision: no non-zero digit is lost and none is added. It does not preserve the digit count of the original input: six-digit input whose last three digits are zero is written back with three digits. The precision label `ts_precision` is a separate field ([ADR-0009] section 3.3a), unaffected by the timestamp type.
 - The published `pattern` checks the text form only. A JSON Schema validator that does not assert `format` accepts a string such as `"2026-02-30T10:00:00.000Z"`, which the model rejects. Fixtures are validated through the models ([ADR-0016] section 4).
+- Every stage that reads JSON or JSON Lines record files uses `validate_json_record`. Reading such files with Pydantic's JSON validation alone would skip the duplicate-key check.
+- Each record's text is parsed twice: once to find repeated keys, and once by Pydantic.
+- A record that passes a generic JSON Schema validator can still be rejected by the models (R1 to R5, section V).
 
 ## Open questions
 
@@ -228,3 +252,4 @@ Labels used in this ADR:
 ## Amendments
 
 - **2026-10-14, open question 6:** section V adds the accepted timestamp forms, in JSON input and in Python-object mode, the rejection of invalid date and time values, and the timestamp type's published `format` and `pattern`. Open question 6 is resolved. Alternatives gain seven rows and Consequences four bullets. The label definitions note the new decision dates. No earlier decision changes; [ADR-0016] is not amended.
+- **2026-10-14, reading record files and schema limits:** section V adds that JSON and JSON Lines record files are read through `validate_json_record`, which rejects duplicate keys, and lists the rules the generated schemas cannot express. Alternatives gain four rows and Consequences three bullets. The label definitions note the decision. No earlier decision changes, and open questions are unchanged.
