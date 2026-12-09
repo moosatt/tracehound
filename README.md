@@ -1,33 +1,39 @@
-# Tracehound
+# TraceHound
 
-An open-source threat hunting and DFIR (digital forensics and incident response) engine for Windows and Active Directory environments.
+An evidence-first investigation and evaluation engine for Windows and Active Directory attacks. It is designed to reconstruct an attack from telemetry and forensic artefacts, link related findings into one incident, and measure its own accuracy against recorded ground truth.
 
-**Status: early stage.** This repository currently holds the project vision and design. Code will be added as each component is built and tested in a lab.
+**Status: early stage (Phase 0, design and data models).** There is no detection or hunting code yet. What exists is the specification, the architecture decisions and the validated data model the engine will be built on.
 
-## Goal
+## Central idea
 
-Give small SOC teams and students a free, transparent way to hunt for attacker behaviour in Windows/AD telemetry, map what is found to MITRE ATT&CK, and measure how well their detections actually work.
+Every conclusion about an attack must be traceable to evidence, and every claim about detection quality must be measured against what really happened in a lab.
 
-## Planned components
+## What is in this repository
 
-**Hunt engine:** run hypothesis-driven hunts over Windows event logs and AD data.
+**Technical blueprint** (docs/TraceHound Complete Technical Blueprint.docx, with a Markdown copy in docs/blueprint.md): the full design, covering the problem, architecture, lab, data model, detections, evaluation and risks.
 
-**ATT&CK mapping:** tag every finding with the matching technique.
+**Architecture decision records** (docs/adr, ADR-0001 to ADR-0018): recorded decisions on the Python version, tooling, severity values, event layout, evidence, findings, incidents, ground-truth format and schema generation.
 
-**Attack emulation:** safe, lab-only simulations that generate test telemetry.
+**Data model** (src/tracehound/models): Pydantic models for events, evidence, findings, incidents and lab scenarios, with shared conventions.
 
-**Detection scoring:** report which techniques are detected, missed or noisy.
+**JSON Schemas** (docs/schemas): generated from the models.
 
-**Incident reports:** export findings as a clear, readable report.
+**Tests** (tests): unit tests and fixtures for the models and the schema files.
 
-## Roadmap
+**Tooling:** uv with a locked environment, Ruff, strict mypy and pre-commit.
 
-First define the hunt rule format and ATT&CK mapping. Then build the log collector and the first set of hunts. After that add emulation scenarios and detection scoring, and finally report export, a demo video and a write-up.
+## Planned next
+
+Log collection and normalisation, the first hunts, lab-only attack emulation with ground truth, detection scoring, and incident report export.
 
 ## Safety
 
-All emulation is intended for isolated lab environments that you own. Do not run it against systems you do not have permission to test.
+Emulation is intended only for isolated lab environments that you own. Raw evidence, memory images and credentials are never committed (see .gitignore).
 
-## About the author
+## Development
 
-Built by Moosa Thalakkat, a Cyber Security and Digital Forensics graduate (First Class, Middlesex University Dubai) with SC-200, Security+, BTJA and eJPTv2. Feedback and contributions are welcome via issues.
+Requires Python 3.11 or newer and uv. Run `uv sync`, then `uv run pytest`, `uv run mypy` and `uv run ruff check`.
+
+## Author
+
+Moosa Thalakkat, Cyber Security and Digital Forensics graduate (First Class, Middlesex University Dubai), holding SC-200, Security+, BTJA and eJPTv2.
