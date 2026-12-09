@@ -1,0 +1,22 @@
+{
+  "run_id": "run-2026-10-05-a",
+  "schema_version": "1.0",
+  "config_hash": "fixture-config-hash",
+  "evidence_id": "evd-0012",
+  "type": "memory_process",
+  "host": "WS01",
+  "source_artifact": {
+    "file": "WS01/memory.raw",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  },
+  "location": "process list row for PID 4120",
+  "values": {
+    "process": "proc.exe",
+    "pid": 4120,
+    "create_time": "2026-10-05T10:01:58Z"
+  },
+  "finding_ids": [
+    "f-0001"
+  ],
+  "relation": "confirms"
+}

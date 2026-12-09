@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "ScenarioStep": {
+      "additionalProperties": false,
+      "description": "One step; host is one host or SOURCE -> TARGET, checked only as non-empty.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "technique": {
+          "minLength": 1,
+          "title": "Technique",
+          "type": "string"
+        },
+        "runner": {
+          "enum": [
+            "atomic",
+            "caldera"
+          ],
+          "title": "Runner",
+          "type": "string"
+        },
+        "ref": {
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "host": {
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "expected_evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Evidence",
+          "type": "array"
+        },
+        "expected_detection": {
+          "title": "Expected Detection",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "technique",
+        "runner",
+        "ref",
+        "host",
+        "expected_evidence",
+        "expected_detection"
+      ],
+      "title": "ScenarioStep",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One emulation scenario, with expectations written before the run, version 1.0.\n\nScenario files are read through validate_json_record, which rejects repeated\nkeys. A scenario is not part of a run, so it has no run_id or config_hash.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scenario": {
+      "title": "Scenario",
+      "type": "string"
+    },
+    "objective": {
+      "title": "Objective",
+      "type": "string"
+    },
+    "attck_version": {
+      "title": "Attck Version",
+      "type": "string"
+    },
+    "prerequisites": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Prerequisites",
+      "type": "array"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/ScenarioStep"
+      },
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    },
+    "variants": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Variants",
+      "type": "array"
+    },
+    "cleanup": {
+      "title": "Cleanup",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "scenario",
+    "objective",
+    "attck_version",
+    "prerequisites",
+    "steps",
+    "variants",
+    "cleanup"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

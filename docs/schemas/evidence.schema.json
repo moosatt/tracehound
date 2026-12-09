@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "JsonValue": {},
+    "SourceArtifact": {
+      "additionalProperties": false,
+      "description": "The artefact the item was found in, with its SHA-256 in lowercase hex.",
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "sha256"
+      ],
+      "title": "SourceArtifact",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A forensic or telemetry item that supports or challenges findings, version 1.0.\n\nRecord files are read through validate_json_record, which rejects repeated\nkeys. Values in values must be JSON values, and non-finite numbers are\nrejected. finding_ids names each finding once, and relation applies to each.",
+  "properties": {
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "config_hash": {
+      "minLength": 1,
+      "title": "Config Hash",
+      "type": "string"
+    },
+    "evidence_id": {
+      "minLength": 1,
+      "title": "Evidence Id",
+      "type": "string"
+    },
+    "type": {
+      "minLength": 1,
+      "title": "Type",
+      "type": "string"
+    },
+    "host": {
+      "title": "Host",
+      "type": "string"
+    },
+    "source_artifact": {
+      "$ref": "#/$defs/SourceArtifact"
+    },
+    "location": {
+      "minLength": 1,
+      "title": "Location",
+      "type": "string"
+    },
+    "values": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Values",
+      "type": "object"
+    },
+    "finding_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Finding Ids",
+      "type": "array"
+    },
+    "relation": {
+      "enum": [
+        "confirms",
+        "contradicts",
+        "context"
+      ],
+      "title": "Relation",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "schema_version",
+    "config_hash",
+    "evidence_id",
+    "type",
+    "host",
+    "source_artifact",
+    "location",
+    "values",
+    "finding_ids",
+    "relation"
+  ],
+  "title": "Evidence",
+  "type": "object"
+}

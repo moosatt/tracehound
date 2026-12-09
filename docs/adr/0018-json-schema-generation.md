@@ -57,7 +57,7 @@ Labels used in this ADR:
 - **[D4], [D5], [D7]**: decisions in CLAUDE.md.
 - **[ADR-nnnn]**: set by that accepted ADR.
 - **[Matrix]**: approved in the Phase 0 decision matrix, as recorded in an accepted ADR. This is not blueprint text.
-- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7 and on open question 1 (section V), and of 2026-10-12 and 2026-10-14 on open question 6 (section V, amendment). These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted; the decisions on open question 6 take effect with their amendment. The user's decisions of 2026-10-14 on reading record files and on the rules the schemas cannot express (section V, amendment) take effect with that amendment.
+- **[User]**: the user's decision of 2026-10-11 on questions G1 to G7 and on open question 1 (section V), and of 2026-10-12 and 2026-10-14 on open question 6 (section V, amendment). These are proposed project decisions, not blueprint requirements. They take effect when this ADR is accepted; the decisions on open question 6 take effect with their amendment. The user's decisions of 2026-10-14 on reading record files and on the rules the schemas cannot express (section V, amendment) take effect with that amendment. The user's decisions of 2026-10-14 on the timestamp type's build approach (section V) and the generator module (G3) are recorded by the amendment of 2026-10-15.
 - **[Derived]**: inferred by this ADR from the sources above. It is not stated explicitly in the blueprint, in an accepted ADR or in the user's decisions. It takes effect when this ADR is accepted, or, if added by an amendment, with that amendment.
 
 ### G1. File names and layout
@@ -93,8 +93,8 @@ Labels used in this ADR:
 - **[User]** A generator module inside the `tracehound` package.
 - **[User]** One shared pure function is used by both the writer, which writes the files, and the sync test (G7).
 - **[Derived]** It returns every schema file's name and contents, which the G7 byte comparison and file-set check need.
-- **[User]** The module's exact name is decided when the first model is implemented (open question 2).
-- **[Derived]** The regeneration command is `uv run --locked python -m <module>`, from running the G3 module through uv with `--locked` ([D7]). No accepted source states this exact command. It is fixed together with the module name.
+- **[User]** The module is `tracehound.models.generate_schemas` (decided 2026-10-14 with the first model, resolving open question 2).
+- **[Derived]** The regeneration command is `uv run --locked python -m tracehound.models.generate_schemas`, run from the repository root: the G3 module run through uv with `--locked` ([D7]). It writes into `docs/schemas/` and never deletes files; the G7 test reports any extra file.
 - **[User]** A CLI subcommand or a Makefile target may be considered later (open question 4).
 
 ### G4. Output format
@@ -140,7 +140,7 @@ Labels used in this ADR:
 
 - **[ADR-0016] T1, unchanged:** "Timezone-aware UTC only. The offset must be zero, written as `Z` or `+00:00`." Naive timestamps and timestamps with a non-zero offset are rejected. Models do not convert.
 - **[Derived] Reading of T1:** "written as `Z` or `+00:00`", together with §11.1's "UTC, ISO 8601", is read as requiring a timestamp in JSON input to be an ISO 8601 date-time string that ends in `Z` or `+00:00`.
-  - The shared timestamp type checks the input text before Pydantic parses it.
+  - The shared timestamp type checks the input text before the text is parsed.
   - It therefore rejects a numeric string such as `"1728122531"`, which strict JSON validation alone accepts (probe).
 - **[Derived]** This applies T1's existing wording. ADR-0016 is not amended, and no accepted input form is added. If this reading is not accepted, T1 itself must be amended instead (Alternatives).
 - The accepted timestamp forms are set out below (open question 6, resolved 2026-10-14).
@@ -155,10 +155,11 @@ Labels used in this ADR:
 - **[Derived]** The form as a regular expression: `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.([0-9]{3}|[0-9]{6})(Z|\+00:00)$`. `[0-9]` is used instead of `\d`, which in Python also matches non-ASCII digits. Python code matches it with `re.fullmatch`, because `$` alone also matches before a final newline.
 - **[Derived]** This is the form [ADR-0016] T1 writes ("Millisecond digits", "Microsecond digits only when the value is more precise than a millisecond", ending in `Z`), plus the `+00:00` that T1 accepts on input. Every typed timestamp in the blueprint's examples has this form (§18, §22, §31). No other form is added.
 - **[User]** Six fraction digits whose last three are zero are accepted, and the value is written back with three digits, as T1's output rule requires: `.450000Z` is written as `.450Z`. A value with a non-zero microsecond part keeps six digits.
-- **[User]** A string of the accepted form that is not a valid date and time is rejected, for example month 13, 30 February, hour 24, minute 60 or second 60. It is never normalised or rolled over into another value; for example, hour 24 is not read as midnight of the next day ([ADR-0016] T1, "Models do not convert"; §37). How Pydantic handles such values has not been probed; tests cover them.
+- **[User]** A string of the accepted form that is not a valid date and time is rejected, for example month 13, 30 February, hour 24, minute 60 or second 60. It is never normalised or rolled over into another value; for example, hour 24 is not read as midnight of the next day ([ADR-0016] T1, "Models do not convert"; §37). A probe of 2026-10-14 found each of these examples rejected, both by Pydantic's own parsing and by `datetime.fromisoformat`; tests cover them.
 - **[User]** In Python-object mode, a `datetime` is accepted when it is timezone-aware and its UTC offset is zero, whatever its time-zone object; `datetime.timezone.utc` is not required. A naive `datetime` or a non-zero offset is rejected ([ADR-0016] T1).
 - **[User]** The timestamp type's JSON Schema states both `"format": "date-time"` and the regular expression above as `"pattern"`, identically in validation and serialization mode (G2).
 - **[Derived]** The type declares this JSON Schema itself, as part of the model definition. This is not post-processing of Pydantic's output (G4).
+- **[User] Build approach (decided 2026-10-14):** in JSON input, the type parses the checked text with `datetime.fromisoformat`. Its own output format applies to JSON output only; Python-object output keeps the `datetime`. Writing a timestamp that is not timezone-aware with a zero UTC offset is refused.
 - **Not decided here:** how source values more precise than a microsecond are reduced ([ADR-0016] open question 1); whether timestamps other than `ts_utc` need their own original value and precision label, and how coarse source values are written ([ADR-0009] open questions 7 and 8). Source text in any other form is kept in `ts_original`, which is a plain string ([ADR-0016] T1).
 
 **Reading record files (amendment of 2026-10-14):**
@@ -231,7 +232,7 @@ Labels used in this ADR:
 - A loader that decodes a JSON or JSON Lines file into Python objects before validation would reject every timestamp. Such files are validated from their JSON text (section V).
 - The Phase 2 normaliser converts source values to the field types explicitly before it builds a record. Records that fail mapping are counted and listed in a parse-coverage report (§12).
 - Scenario files in YAML must reach the models as JSON text. The YAML library is not decided here ([ADR-0013] open question 5).
-- The millisecond form of the T1 output (for example `…11.450Z`) was accepted by strict JSON validation (probe). Other T1 output forms, such as microseconds, were not probed; tests are to confirm that they validate again when read.
+- The millisecond form of the T1 output (for example `…11.450Z`) was accepted by strict JSON validation (probe). A microsecond value (`…11.450123+00:00`) was read successfully in a later probe (2026-10-14), and tests confirm that every accepted form, once written, validates again to the same value.
 - A typed timestamp without fraction digits, such as `"2026-10-05T10:01:58Z"`, is rejected. In the blueprint this form appears only in the §31 evidence example, inside the open object `values`, which [ADR-0016] T1 does not cover.
 - Hand-written fixtures write typed timestamps in the accepted form, as the §22 and §31 examples do.
 - Writing a timestamp and validating the written text again preserves the timestamp value and its precision: no non-zero digit is lost and none is added. It does not preserve the digit count of the original input: six-digit input whose last three digits are zero is written back with three digits. The precision label `ts_precision` is a separate field ([ADR-0009] section 3.3a), unaffected by the timestamp type.
@@ -243,7 +244,7 @@ Labels used in this ADR:
 ## Open questions
 
 1. **Strict or lax validation (resolved 2026-10-11, section V):** every record model validates strictly, and record files stored as JSON or JSON Lines are validated from their JSON text. The read-only probe of the locked Pydantic is recorded in Context. Strict JSON validation accepts numeric strings as timestamps, so the shared timestamp type also checks the text form, as a [Derived] reading of [ADR-0016] T1. Relevant: §11.1, §37 ("rather than continuing with partial or altered data"), [ADR-0016] T1 and C1.
-2. **Generator module name (G3):** decided when the first model is implemented. The regeneration command is fixed with it.
+2. **Generator module name (resolved 2026-10-14, G3):** `tracehound.models.generate_schemas`, regenerated with `uv run --locked python -m tracehound.models.generate_schemas`.
 3. **Names when several versions are supported (G1):** how files are named once more than one version of a schema is accepted at the same time. Decided when a second supported version is needed.
 4. **CLI subcommand or Makefile target (G3):** whether regeneration is also offered through `cli.py` or the §30 `Makefile`. Decided when those exist.
 5. **`$id` (G5):** decided when a stable public URL exists. The repository stays private during development (D2), and §32 says "Publish the repository after phase 7".
@@ -253,3 +254,4 @@ Labels used in this ADR:
 
 - **2026-10-14, open question 6:** section V adds the accepted timestamp forms, in JSON input and in Python-object mode, the rejection of invalid date and time values, and the timestamp type's published `format` and `pattern`. Open question 6 is resolved. Alternatives gain seven rows and Consequences four bullets. The label definitions note the new decision dates. No earlier decision changes; [ADR-0016] is not amended.
 - **2026-10-14, reading record files and schema limits:** section V adds that JSON and JSON Lines record files are read through `validate_json_record`, which rejects duplicate keys, and lists the rules the generated schemas cannot express. Alternatives gain four rows and Consequences three bullets. The label definitions note the decision. No earlier decision changes, and open questions are unchanged.
+- **2026-10-15, implementation alignment:** after the first model and the generator passed their tests, section V's wording now matches the build: the timestamp text is checked before it is parsed, the 2026-10-14 probe rejected the invalid date and time examples, and a bullet records the build approach decided on 2026-10-14 (parsing with `datetime.fromisoformat`, JSON-only output format, writing refuses a timestamp that is not UTC). G3 and open question 2 record the generator module and its command. The Consequences note on microsecond output now says tests confirm it. No decision changes.

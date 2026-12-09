@@ -1,0 +1,60 @@
+{
+  "run_id": "run-2026-10-05-a",
+  "schema_version": "1.0",
+  "config_hash": "fixture-config-hash",
+  "event_id": "ev-0f2c",
+  "ts_utc": "2026-10-05T10:05:41.212345Z",
+  "ts_original": "2026-10-05T10:05:41.2123450Z",
+  "ts_precision": "ms",
+  "host": "WS01",
+  "event": {
+    "source": "security",
+    "code": 4688,
+    "action": "process_creation"
+  },
+  "user": {
+    "name": "alice",
+    "sid": "S-1-5-21-...-1104"
+  },
+  "process": {
+    "guid": null,
+    "pid": 4120,
+    "start": "2026-10-05T10:05:41.212345Z",
+    "name": "cmd.exe",
+    "executable": "C:\\Windows\\System32\\cmd.exe",
+    "command_line": "cmd.exe /c echo fixture",
+    "parent_guid": null
+  },
+  "target_process": {
+    "name": "notepad.exe",
+    "executable": "C:\\Windows\\System32\\notepad.exe"
+  },
+  "granted_access": null,
+  "logon": {
+    "id": "0x5a3b2c",
+    "type": 2,
+    "process_name": "User32",
+    "authentication_package": "Negotiate"
+  },
+  "network": {
+    "source_ip": "10.10.10.21",
+    "source_port": 49712,
+    "destination_ip": "10.10.10.10",
+    "destination_port": 445
+  },
+  "file": {
+    "path": "C:\\Users\\alice\\Documents\\fixture.txt"
+  },
+  "registry": {
+    "path": "HKLM\\SOFTWARE\\TraceHoundFixture"
+  },
+  "raw_ref": {
+    "file": "WS01/Security.evtx",
+    "record": 48213
+  },
+  "source_event_id": 4688,
+  "raw": {
+    "MandatoryLabel": "S-1-16-8192",
+    "TokenElevationType": "%%1938"
+  }
+}

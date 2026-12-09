@@ -1,0 +1,45 @@
+{
+  "run_id": "run-2026-10-05-a",
+  "schema_version": "1.0",
+  "config_hash": "fixture-config-hash",
+  "event_id": "ev-9a31",
+  "ts_utc": "2026-10-05T10:02:11.450Z",
+  "ts_original": "2026-10-05 10:02:11.450",
+  "ts_precision": "ms",
+  "host": "WS01",
+  "event": {
+    "source": "sysmon",
+    "code": 10,
+    "action": "process_access"
+  },
+  "user": {
+    "name": "alice",
+    "sid": "S-1-5-21-...-1104"
+  },
+  "process": {
+    "guid": "{...}",
+    "pid": null,
+    "start": null,
+    "name": "proc.exe",
+    "executable": null,
+    "command_line": null,
+    "parent_guid": "{...}"
+  },
+  "target_process": {
+    "name": "lsass.exe",
+    "executable": null
+  },
+  "granted_access": "0x1010",
+  "logon": null,
+  "network": null,
+  "file": null,
+  "registry": null,
+  "raw_ref": {
+    "file": "WS01/Sysmon.evtx",
+    "record": 20871
+  },
+  "source_event_id": 10,
+  "raw": {
+    "RuleName": "-"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "run_id": "run-2026-10-05-a",
+  "schema_version": "1.0",
+  "incident_id": "inc-0001",
+  "title": "Credential access on WS01",
+  "status": "new",
+  "severity": "high",
+  "severity_basis": "fixture-severity-basis",
+  "confidence": "high",
+  "confidence_basis": "fixture-confidence-basis",
+  "time_start": "2026-10-05T10:02:11.450Z",
+  "time_end": "2026-10-05T10:05:41.212Z",
+  "hosts": [
+    {
+      "name": "WS01",
+      "role": "workstation"
+    }
+  ],
+  "users": [
+    {
+      "name": "alice",
+      "role": "standard user"
+    }
+  ],
+  "sequence_ids": [
+    "seq-0001"
+  ],
+  "finding_ids": [
+    "f-0001"
+  ],
+  "evidence_ids": [
+    "evd-0012"
+  ],
+  "techniques": [
+    {
+      "technique_id": "T1003.001",
+      "tactic": "credential-access",
+      "attck_version": "v19"
+    }
+  ],
+  "stages": [
+    "credential-access"
+  ],
+  "link_reasons": [
+    "fixture-link-reason"
+  ],
+  "gaps": [
+    {
+      "category": "missing_artefact",
+      "detail": "fixture-gap-detail",
+      "finding_ids": []
+    },
+    {
+      "category": "unattached_finding",
+      "detail": "fixture-gap-detail",
+      "finding_ids": []
+    }
+  ],
+  "analyst_notes": [],
+  "conclusion": null,
+  "provenance": {
+    "pipeline_version": "fixture-pipeline-version",
+    "config_hash": "fixture-config-hash",
+    "ruleset_version": "fixture-ruleset-version"
+  }
+}

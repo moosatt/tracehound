@@ -1,0 +1,20 @@
+{
+  "run_id": "run-2026-10-05-a",
+  "schema_version": "1.0",
+  "config_hash": "fixture-config-hash",
+  "finding_id": "f-0001",
+  "detection_id": "hunt-cred-store-access",
+  "technique": "T1003.001",
+  "severity": "critical",
+  "confidence": "high",
+  "confidence_basis": "fixture-confidence-basis",
+  "entities": {
+    "host": "WS01",
+    "user": "alice",
+    "process_guid": "{...}"
+  },
+  "event_ids": [
+    "ev-9a31"
+  ],
+  "rationale": "Non-system process opened the credential store with read access; caller path is first-seen on this host."
+}

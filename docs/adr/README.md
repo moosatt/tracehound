@@ -5,7 +5,7 @@ Decisions that shape the design are written as short architecture decision recor
 ## Numbering
 
 - ADR numbers 0001–0007 match decisions D1–D7 in `CLAUDE.md` ("Approved decisions"). ADRs from 0008 onward have no matching numbered decision in `CLAUDE.md`.
-- 0001–0007 are reserved for transcribing decisions D1–D7, which were approved before this directory existed.
+- 0001–0007 transcribe decisions D1–D7, which were approved before this directory existed. They add nothing to those decisions.
 - New decisions continue from 0008.
 
 ## Status values
@@ -28,6 +28,13 @@ Each ADR has these sections:
 
 | ADR | Title | Status |
 |---|---|---|
+| [0001](0001-python-version.md) | Python version for the development environment | Accepted |
+| [0002](0002-git-setup.md) | Git setup | Accepted |
+| [0003](0003-blueprint-documentation.md) | Blueprint documentation | Accepted |
+| [0004](0004-schema-source-of-truth.md) | Schema source of truth | Accepted |
+| [0005](0005-phase-0-schema-scope.md) | Phase 0 schema scope | Accepted |
+| [0006](0006-build-backend-and-uv-pinning.md) | Build backend and uv pinning | Accepted |
+| [0007](0007-development-tooling.md) | Development tooling | Accepted |
 | [0008](0008-severity-values.md) | Severity values | Accepted |
 | [0009](0009-normalised-event-layout.md) | Normalised event layout | Accepted |
 | [0010](0010-evidence-record.md) | Evidence record | Accepted |

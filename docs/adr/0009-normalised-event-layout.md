@@ -242,6 +242,9 @@ This is our reading of the user's instruction. The other reading, ECS names repl
 10. **Blank source identifiers (added 2026-10-10, B3):** identifiers taken from telemetry (`process.guid`, `process.parent_guid`, `logon.id`, `user.sid`, and ADR-0014's `entities.process_guid`) are not covered by the ADR-0016 ID rule. Version `1.0` therefore does not reject a blank string in them.
     - A blank `process.guid` is not `null`, so the section 3.4 fallback rule does not require `process.pid` and `process.start`. Such a record would have no usable process key (§11.2).
     - How blank source identifiers are handled, and how that interacts with the fallback rule, is not decided. Phase 2, with the normaliser.
+11. **Precision finer than a millisecond (added 2026-10-15, F1):** the precision labels are `ms`, `s`, `min` and `unknown` (§18), so none states a precision finer than a millisecond, while Windows event-log times carry 100-nanosecond precision and `ts_utc` may keep microseconds (section 3.3a). Which label such a value takes is not decided.
+    - The Phase 0 fixture `tests/fixtures/event/valid/fallback_process_key.json` uses `ms`, reading §11.1's "millisecond precision or better". That is a fixture value only: no test asserts what a label means.
+    - Decide before the Phase 2 normaliser assigns labels. Related: [ADR-0016] open question 1 and open question 8 above.
 
 ## Amendments
 
@@ -249,3 +252,4 @@ This is our reading of the user's instruction. The other reading, ECS names repl
 - **2026-10-10, editorial:** the `[Proposed]` label and the section 3 heading now record that these decisions were accepted with this ADR. No decision changes.
 - **2026-10-11, nullability and key presence:** section 3.4's rule contradicted its table. `logon.id`, `file.path` and `registry.path` were typed as not nullable although the rule called them nullable. `user.sid`, `process.guid` and `process.parent_guid` were example fields typed as nullable. The table now governs (option A), and no field type changes. The earlier rule read: "fields shown in the example are required when their object is present. The others are nullable, except where a rule below says otherwise." Key presence follows ADR-0016 section 5 (K1). The `process.guid` rule now says "not null" instead of "present", with the same meaning. Section 3.2 notes that a null object's key is still written.
 - **2026-10-11, configuration hash:** section 3.2 adds the top-level field `config_hash` (ADR-0016, section 6), and section 3.5 records it as a departure from ECS. Version `1.0` is amended before any model, generated schema or fixture exists, so no new schema version is needed. No other field changes.
+- **2026-10-15, open question 11:** adds the open question on labelling precision finer than a millisecond, raised by the Phase 0 fixtures (decision F1). No decision changes.

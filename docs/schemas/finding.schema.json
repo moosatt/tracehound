@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "FindingEntities": {
+      "additionalProperties": false,
+      "description": "The entities a finding concerns; user and process_guid may be null.",
+      "properties": {
+        "host": {
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "user": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "User"
+        },
+        "process_guid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Process Guid"
+        }
+      },
+      "required": [
+        "host",
+        "user",
+        "process_guid"
+      ],
+      "title": "FindingEntities",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One claim that cites the exact events behind it, schema version 1.0.\n\nRecord files are read through validate_json_record, which rejects repeated\nkeys.",
+  "properties": {
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "config_hash": {
+      "minLength": 1,
+      "title": "Config Hash",
+      "type": "string"
+    },
+    "finding_id": {
+      "minLength": 1,
+      "title": "Finding Id",
+      "type": "string"
+    },
+    "detection_id": {
+      "minLength": 1,
+      "title": "Detection Id",
+      "type": "string"
+    },
+    "technique": {
+      "minLength": 1,
+      "title": "Technique",
+      "type": "string"
+    },
+    "severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "confidence": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Confidence",
+      "type": "string"
+    },
+    "confidence_basis": {
+      "minLength": 1,
+      "title": "Confidence Basis",
+      "type": "string"
+    },
+    "entities": {
+      "$ref": "#/$defs/FindingEntities"
+    },
+    "event_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Event Ids",
+      "type": "array"
+    },
+    "rationale": {
+      "title": "Rationale",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "schema_version",
+    "config_hash",
+    "finding_id",
+    "detection_id",
+    "technique",
+    "severity",
+    "confidence",
+    "confidence_basis",
+    "entities",
+    "event_ids",
+    "rationale"
+  ],
+  "title": "Finding",
+  "type": "object"
+}

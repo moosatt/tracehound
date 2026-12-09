@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "scenario": "S1-cred-access-to-lateral",
+  "objective": "Credential access on a workstation followed by lateral movement to a server",
+  "attck_version": "v19",
+  "prerequisites": [
+    "fixture-prerequisite"
+  ],
+  "steps": [
+    {
+      "id": "step-1",
+      "technique": "T1003.001",
+      "runner": "atomic",
+      "ref": "<atomic test id>",
+      "host": "WS01",
+      "expected_evidence": [
+        "sysmon-10"
+      ],
+      "expected_detection": true
+    },
+    {
+      "id": "step-2",
+      "technique": "T1021.002",
+      "runner": "caldera",
+      "ref": "<ability id>",
+      "host": "WS01 -> SRV01",
+      "expected_evidence": [
+        "sysmon-3",
+        "security-4624"
+      ],
+      "expected_detection": true
+    }
+  ],
+  "variants": [
+    "default",
+    "renamed-binary",
+    "alternate-parameters"
+  ],
+  "cleanup": "restore-snapshot"
+}
